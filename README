@@ -58,6 +58,32 @@ web-site for updated status.
 
 --------------------------------------------- Compilation and installation -----
 
+Windows setup from the latest GitHub release
+  1. Download Setup-Spearmint.cmd and Setup-Spearmint.ps1 into the same folder.
+  2. Double-click Setup-Spearmint.cmd.
+  3. When asked, select either your Quake III Arena installation folder or its
+     baseq3 folder. The folder must contain pak0.pk3.
+
+  Setup downloads the latest non-prerelease GitHub release and selects its best
+  matching Windows ZIP. A Windows build ZIP must be attached to a release in this
+  repository; GitHub's automatic source-code archives are not game builds.
+
+  The proprietary Quake III Arena assets are not included. Setup requires pak0.pk3
+  and copies pak0.pk3 plus any numbered update packs, such as pak1.pk3 through
+  pak8.pk3, into the installed baseq3 folder. Existing engine and QVM files are
+  left intact.
+
+  The default installation folder is %LOCALAPPDATA%\Programs\Spearmint. Desktop
+  and Start Menu shortcuts are created without requiring administrator access.
+
+  Optional command-line parameters:
+    powershell.exe -ExecutionPolicy Bypass -File .\Setup-Spearmint.ps1 `
+      -InstallDir "C:\Games\Spearmint" -AssetsDir "C:\Quake III Arena" -NoLaunch
+
+  Use -NoShortcuts to skip shortcut creation. If no release is available, publish
+  one at https://github.com/T3chnobone/spearmint/releases with a Windows ZIP and
+  then run setup again.
+
 For *nix
   1. Change to the directory containing this readme.
   2. Run 'make'.
