@@ -12,7 +12,8 @@ The intent of this project is to provide a version of ioquake3 which may be used
 for further development of standalone games.
 Some of the major Spearmint features currently implemented are:
 
-  * Four player splitscreen, with support for connecting to network servers
+  * Eight player splitscreen, with support for connecting to network servers
+  * Optional Pad-Hub lobby/profile integration and main menu player display
   * Improvements not compatible with quake3 1.32b
   * Better Virtual Machine (QVM/DLL/SO/DYLIB) API handling
   * Improved Virtual Machine system calls (unified shared calls and acos)
@@ -146,6 +147,15 @@ New cvars
   cl_mouseAccelStyle                - Set to 1 for QuakeLive mouse acceleration
                                       behaviour, 0 for standard q3
   cl_mouseAccelOffset               - Tuning the acceleration curve, see below
+  cl_padhub                         - Connect to Pad-Hub (default 1)
+  cl_padhubPort                     - Pad-Hub TCP port on localhost (default 27935)
+  cl_padhubAutoPlayers              - Apply Pad-Hub lobby player numbers (default 1)
+  cl_padhubAutoProfiles             - Apply Pad-Hub profile/person names (default 1)
+
+  Without an inherited Pad-Hub lobby, press Start on a controller to claim main
+  menu control. Each player's d-pad selects a profile and the bottom face button
+  joins or updates that slot. Guest is always available; selecting Leave removes
+  that player from the local lobby.
 
   in_joystickUseAnalog              - Do not translate joystick axis events
                                       to keyboard commands

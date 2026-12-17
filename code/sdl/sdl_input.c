@@ -57,7 +57,7 @@ Suite 120, Rockville, Maryland 20850 USA.
 
 static cvar_t *in_keyboardDebug     = NULL;
 
-static SDL_Joystick *stick[MAX_SPLITVIEW] = {NULL, NULL, NULL, NULL};
+static SDL_Joystick *stick[MAX_SPLITVIEW];
 
 static qboolean mouseAvailable = qfalse;
 static qboolean mouseActive = qfalse;
@@ -70,11 +70,11 @@ static double originalMouseSpeed = -1.0;
 #endif
 static cvar_t *in_nograb;
 
-static cvar_t *in_joystick[MAX_SPLITVIEW] 			= {NULL, NULL, NULL, NULL};
-static cvar_t *in_joystickDebug[MAX_SPLITVIEW]		= {NULL, NULL, NULL, NULL};
-static cvar_t *in_joystickThreshold[MAX_SPLITVIEW]	= {NULL, NULL, NULL, NULL};
-static cvar_t *in_joystickNo[MAX_SPLITVIEW]			= {NULL, NULL, NULL, NULL};
-static cvar_t *in_joystickUseAnalog[MAX_SPLITVIEW]	= {NULL, NULL, NULL, NULL};
+static cvar_t *in_joystick[MAX_SPLITVIEW] 			;
+static cvar_t *in_joystickDebug[MAX_SPLITVIEW]		;
+static cvar_t *in_joystickThreshold[MAX_SPLITVIEW]	;
+static cvar_t *in_joystickNo[MAX_SPLITVIEW]			;
+static cvar_t *in_joystickUseAnalog[MAX_SPLITVIEW]	;
 
 static int vidRestartTime = 0;
 
@@ -584,9 +584,21 @@ static int joyKeyStart[CL_MAX_SPLITVIEW] = {
 	K_3JOY1,
 #endif
 #if CL_MAX_SPLITVIEW > 3
-	K_4JOY1
+	K_4JOY1,
 #endif
-	};
+#if CL_MAX_SPLITVIEW > 4
+	K_5JOY1,
+#endif
+#if CL_MAX_SPLITVIEW > 5
+	K_6JOY1,
+#endif
+#if CL_MAX_SPLITVIEW > 6
+	K_7JOY1,
+#endif
+#if CL_MAX_SPLITVIEW > 7
+	K_8JOY1
+#endif
+};
 
 // We translate axes movement into keypresses
 static int joy_keys[CL_MAX_SPLITVIEW][16] = {
@@ -638,6 +650,58 @@ static int joy_keys[CL_MAX_SPLITVIEW][16] = {
 		K_4JOY27, K_4JOY28,
 		K_4JOY29, K_4JOY30,
 		K_4JOY31, K_4JOY32
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 4
+	// Client 5
+	{
+		K_5JOY17, K_5JOY18,
+		K_5JOY19, K_5JOY20,
+		K_5JOY21, K_5JOY22,
+		K_5JOY23, K_5JOY24,
+		K_5JOY25, K_5JOY26,
+		K_5JOY27, K_5JOY28,
+		K_5JOY29, K_5JOY30,
+		K_5JOY31, K_5JOY32
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 5
+	// Client 6
+	{
+		K_6JOY17, K_6JOY18,
+		K_6JOY19, K_6JOY20,
+		K_6JOY21, K_6JOY22,
+		K_6JOY23, K_6JOY24,
+		K_6JOY25, K_6JOY26,
+		K_6JOY27, K_6JOY28,
+		K_6JOY29, K_6JOY30,
+		K_6JOY31, K_6JOY32
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 6
+	// Client 7
+	{
+		K_7JOY17, K_7JOY18,
+		K_7JOY19, K_7JOY20,
+		K_7JOY21, K_7JOY22,
+		K_7JOY23, K_7JOY24,
+		K_7JOY25, K_7JOY26,
+		K_7JOY27, K_7JOY28,
+		K_7JOY29, K_7JOY30,
+		K_7JOY31, K_7JOY32
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 7
+	// Client 8
+	{
+		K_8JOY17, K_8JOY18,
+		K_8JOY19, K_8JOY20,
+		K_8JOY21, K_8JOY22,
+		K_8JOY23, K_8JOY24,
+		K_8JOY25, K_8JOY26,
+		K_8JOY27, K_8JOY28,
+		K_8JOY29, K_8JOY30,
+		K_8JOY31, K_8JOY32
 	}
 #endif
 };
@@ -647,56 +711,75 @@ static int joy_keys[CL_MAX_SPLITVIEW][16] = {
 static int hat_keys[CL_MAX_SPLITVIEW][16] = {
 	// Client 1
 	{
-		K_JOY29, K_JOY30,
-		K_JOY31, K_JOY32,
-		K_JOY25, K_JOY26,
-		K_JOY27, K_JOY28,
-		K_JOY21, K_JOY22,
-		K_JOY23, K_JOY24,
-		K_JOY17, K_JOY18,
-		K_JOY19, K_JOY20
+		K_JOY29, K_JOY30, K_JOY31, K_JOY32,
+		K_JOY25, K_JOY26, K_JOY27, K_JOY28,
+		K_JOY21, K_JOY22, K_JOY23, K_JOY24,
+		K_JOY17, K_JOY18, K_JOY19, K_JOY20
 	},
 #if CL_MAX_SPLITVIEW > 1
 	// Client 2
 	{
-		K_2JOY29, K_2JOY30,
-		K_2JOY31, K_2JOY32,
-		K_2JOY25, K_2JOY26,
-		K_2JOY27, K_2JOY28,
-		K_2JOY21, K_2JOY22,
-		K_2JOY23, K_2JOY24,
-		K_2JOY17, K_2JOY18,
-		K_2JOY19, K_2JOY20
+		K_2JOY29, K_2JOY30, K_2JOY31, K_2JOY32,
+		K_2JOY25, K_2JOY26, K_2JOY27, K_2JOY28,
+		K_2JOY21, K_2JOY22, K_2JOY23, K_2JOY24,
+		K_2JOY17, K_2JOY18, K_2JOY19, K_2JOY20
 	},
 #endif
 #if CL_MAX_SPLITVIEW > 2
 	// Client 3
 	{
-		K_3JOY29, K_3JOY30,
-		K_3JOY31, K_3JOY32,
-		K_3JOY25, K_3JOY26,
-		K_3JOY27, K_3JOY28,
-		K_3JOY21, K_3JOY22,
-		K_3JOY23, K_3JOY24,
-		K_3JOY17, K_3JOY18,
-		K_3JOY19, K_3JOY20
+		K_3JOY29, K_3JOY30, K_3JOY31, K_3JOY32,
+		K_3JOY25, K_3JOY26, K_3JOY27, K_3JOY28,
+		K_3JOY21, K_3JOY22, K_3JOY23, K_3JOY24,
+		K_3JOY17, K_3JOY18, K_3JOY19, K_3JOY20
 	},
 #endif
 #if CL_MAX_SPLITVIEW > 3
 	// Client 4
 	{
-		K_4JOY29, K_4JOY30,
-		K_4JOY31, K_4JOY32,
-		K_4JOY25, K_4JOY26,
-		K_4JOY27, K_4JOY28,
-		K_4JOY21, K_4JOY22,
-		K_4JOY23, K_4JOY24,
-		K_4JOY17, K_4JOY18,
-		K_4JOY19, K_4JOY20
+		K_4JOY29, K_4JOY30, K_4JOY31, K_4JOY32,
+		K_4JOY25, K_4JOY26, K_4JOY27, K_4JOY28,
+		K_4JOY21, K_4JOY22, K_4JOY23, K_4JOY24,
+		K_4JOY17, K_4JOY18, K_4JOY19, K_4JOY20
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 4
+	// Client 5
+	{
+		K_5JOY29, K_5JOY30, K_5JOY31, K_5JOY32,
+		K_5JOY25, K_5JOY26, K_5JOY27, K_5JOY28,
+		K_5JOY21, K_5JOY22, K_5JOY23, K_5JOY24,
+		K_5JOY17, K_5JOY18, K_5JOY19, K_5JOY20
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 5
+	// Client 6
+	{
+		K_6JOY29, K_6JOY30, K_6JOY31, K_6JOY32,
+		K_6JOY25, K_6JOY26, K_6JOY27, K_6JOY28,
+		K_6JOY21, K_6JOY22, K_6JOY23, K_6JOY24,
+		K_6JOY17, K_6JOY18, K_6JOY19, K_6JOY20
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 6
+	// Client 7
+	{
+		K_7JOY29, K_7JOY30, K_7JOY31, K_7JOY32,
+		K_7JOY25, K_7JOY26, K_7JOY27, K_7JOY28,
+		K_7JOY21, K_7JOY22, K_7JOY23, K_7JOY24,
+		K_7JOY17, K_7JOY18, K_7JOY19, K_7JOY20
+	},
+#endif
+#if CL_MAX_SPLITVIEW > 7
+	// Client 8
+	{
+		K_8JOY29, K_8JOY30, K_8JOY31, K_8JOY32,
+		K_8JOY25, K_8JOY26, K_8JOY27, K_8JOY28,
+		K_8JOY21, K_8JOY22, K_8JOY23, K_8JOY24,
+		K_8JOY17, K_8JOY18, K_8JOY19, K_8JOY20
 	}
 #endif
 };
-
 
 struct
 {
@@ -838,6 +921,10 @@ static void IN_JoyMove( void )
 	memset(joy_pressed, '\0', sizeof (joy_pressed));
 
 	for (joy = 0; joy < CL_MAX_SPLITVIEW; joy++) {
+		if (!stick[joy]) {
+			continue;
+		}
+
 		// update the ball state.
 		total = SDL_JoystickNumBalls(stick[joy]);
 		if (total > 0)

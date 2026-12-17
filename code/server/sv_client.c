@@ -1452,6 +1452,22 @@ static void SV_UpdateUserinfo4_f( client_t *client ) {
 	SV_UpdateUserinfo_f( client, 3 );
 }
 
+static void SV_UpdateUserinfo5_f( client_t *client ) {
+	SV_UpdateUserinfo_f( client, 4 );
+}
+
+static void SV_UpdateUserinfo6_f( client_t *client ) {
+	SV_UpdateUserinfo_f( client, 5 );
+}
+
+static void SV_UpdateUserinfo7_f( client_t *client ) {
+	SV_UpdateUserinfo_f( client, 6 );
+}
+
+static void SV_UpdateUserinfo8_f( client_t *client ) {
+	SV_UpdateUserinfo_f( client, 7 );
+}
+
 /*
 ==================
 SV_DropOut1_f
@@ -1488,6 +1504,22 @@ void SV_DropOut4_f( client_t *client ) {
 	SV_DropOut_f( client, 3 );
 }
 
+void SV_DropOut5_f( client_t *client ) {
+	SV_DropOut_f( client, 4 );
+}
+
+void SV_DropOut6_f( client_t *client ) {
+	SV_DropOut_f( client, 5 );
+}
+
+void SV_DropOut7_f( client_t *client ) {
+	SV_DropOut_f( client, 6 );
+}
+
+void SV_DropOut8_f( client_t *client ) {
+	SV_DropOut_f( client, 7 );
+}
+
 /*
 ==================
 SV_DropIn1_f
@@ -1522,6 +1554,22 @@ SV_DropIn4_f
 */
 void SV_DropIn4_f( client_t *client ) {
 	SV_AddPlayer( client, 3, Cmd_Argv(1) );
+}
+
+void SV_DropIn5_f( client_t *client ) {
+	SV_AddPlayer( client, 4, Cmd_Argv(1) );
+}
+
+void SV_DropIn6_f( client_t *client ) {
+	SV_AddPlayer( client, 5, Cmd_Argv(1) );
+}
+
+void SV_DropIn7_f( client_t *client ) {
+	SV_AddPlayer( client, 6, Cmd_Argv(1) );
+}
+
+void SV_DropIn8_f( client_t *client ) {
+	SV_AddPlayer( client, 7, Cmd_Argv(1) );
 }
 
 
@@ -1567,14 +1615,26 @@ static ucmd_t ucmds[] = {
 	{"userinfo2", SV_UpdateUserinfo2_f},
 	{"userinfo3", SV_UpdateUserinfo3_f},
 	{"userinfo4", SV_UpdateUserinfo4_f},
+	{"userinfo5", SV_UpdateUserinfo5_f},
+	{"userinfo6", SV_UpdateUserinfo6_f},
+	{"userinfo7", SV_UpdateUserinfo7_f},
+	{"userinfo8", SV_UpdateUserinfo8_f},
 	{"dropout1", SV_DropOut1_f},
 	{"dropout2", SV_DropOut2_f},
 	{"dropout3", SV_DropOut3_f},
 	{"dropout4", SV_DropOut4_f},
+	{"dropout5", SV_DropOut5_f},
+	{"dropout6", SV_DropOut6_f},
+	{"dropout7", SV_DropOut7_f},
+	{"dropout8", SV_DropOut8_f},
 	{"dropin1", SV_DropIn1_f},
 	{"dropin2", SV_DropIn2_f},
 	{"dropin3", SV_DropIn3_f},
 	{"dropin4", SV_DropIn4_f},
+	{"dropin5", SV_DropIn5_f},
+	{"dropin6", SV_DropIn6_f},
+	{"dropin7", SV_DropIn7_f},
+	{"dropin8", SV_DropIn8_f},
 	{"disconnect", SV_Disconnect_f},
 	{"download", SV_BeginDownload_f},
 	{"nextdl", SV_NextDownload_f},

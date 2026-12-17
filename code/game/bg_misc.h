@@ -775,6 +775,18 @@ typedef struct animation_s {
 #define DEFAULT_MODEL4			"visor"
 #define DEFAULT_HEAD4			"visor"
 
+#define DEFAULT_MODEL5			"bitterman"
+#define DEFAULT_HEAD5			"bitterman"
+
+#define DEFAULT_MODEL6			"ranger"
+#define DEFAULT_HEAD6			"ranger"
+
+#define DEFAULT_MODEL7			"klesk"
+#define DEFAULT_HEAD7			"klesk"
+
+#define DEFAULT_MODEL8			"mynx"
+#define DEFAULT_HEAD8			"mynx"
+
 // For fallback sounds
 #define DEFAULT_MODEL_MALE		"sarge"
 #define DEFAULT_MODEL_FEMALE	"major"
@@ -793,6 +805,18 @@ typedef struct animation_s {
 #define DEFAULT_TEAM_MODEL4		"janet"
 #define DEFAULT_TEAM_HEAD4		"*janet"
 
+#define DEFAULT_TEAM_MODEL5		"james"
+#define DEFAULT_TEAM_HEAD5		"*james"
+
+#define DEFAULT_TEAM_MODEL6		"james"
+#define DEFAULT_TEAM_HEAD6		"*james"
+
+#define DEFAULT_TEAM_MODEL7		"janet"
+#define DEFAULT_TEAM_HEAD7		"*janet"
+
+#define DEFAULT_TEAM_MODEL8		"janet"
+#define DEFAULT_TEAM_HEAD8		"*janet"
+
 // For team fallback sounds
 #define DEFAULT_TEAM_MODEL_MALE		"james"
 #define DEFAULT_TEAM_MODEL_FEMALE	"janet"
@@ -809,6 +833,18 @@ typedef struct animation_s {
 
 #define DEFAULT_TEAM_MODEL4		DEFAULT_MODEL4
 #define DEFAULT_TEAM_HEAD4		DEFAULT_HEAD4
+
+#define DEFAULT_TEAM_MODEL5		DEFAULT_MODEL5
+#define DEFAULT_TEAM_HEAD5		DEFAULT_HEAD5
+
+#define DEFAULT_TEAM_MODEL6		DEFAULT_MODEL6
+#define DEFAULT_TEAM_HEAD6		DEFAULT_HEAD6
+
+#define DEFAULT_TEAM_MODEL7		DEFAULT_MODEL7
+#define DEFAULT_TEAM_HEAD7		DEFAULT_HEAD7
+
+#define DEFAULT_TEAM_MODEL8		DEFAULT_MODEL8
+#define DEFAULT_TEAM_HEAD8		DEFAULT_HEAD8
 
 // For team fallback sounds
 #define DEFAULT_TEAM_MODEL_MALE		DEFAULT_MODEL_MALE

@@ -312,6 +312,246 @@ void IN_4SpeedUp(void) {IN_KeyUp(&cis[3].in_speed);}
 void IN_4StrafeDown(void) {IN_KeyDown(&cis[3].in_strafe);}
 void IN_4StrafeUp(void) {IN_KeyUp(&cis[3].in_strafe);}
 
+#if CL_MAX_SPLITVIEW > 4
+void IN_5UpDown(void) {IN_KeyDown(&cis[4].in_up);}
+void IN_5UpUp(void) {IN_KeyUp(&cis[4].in_up);}
+void IN_5DownDown(void) {IN_KeyDown(&cis[4].in_down);}
+void IN_5DownUp(void) {IN_KeyUp(&cis[4].in_down);}
+void IN_5LeftDown(void) {IN_KeyDown(&cis[4].in_left);}
+void IN_5LeftUp(void) {IN_KeyUp(&cis[4].in_left);}
+void IN_5RightDown(void) {IN_KeyDown(&cis[4].in_right);}
+void IN_5RightUp(void) {IN_KeyUp(&cis[4].in_right);}
+void IN_5ForwardDown(void) {IN_KeyDown(&cis[4].in_forward);}
+void IN_5ForwardUp(void) {IN_KeyUp(&cis[4].in_forward);}
+void IN_5BackDown(void) {IN_KeyDown(&cis[4].in_back);}
+void IN_5BackUp(void) {IN_KeyUp(&cis[4].in_back);}
+void IN_5LookupDown(void) {IN_KeyDown(&cis[4].in_lookup);}
+void IN_5LookupUp(void) {IN_KeyUp(&cis[4].in_lookup);}
+void IN_5LookdownDown(void) {IN_KeyDown(&cis[4].in_lookdown);}
+void IN_5LookdownUp(void) {IN_KeyUp(&cis[4].in_lookdown);}
+void IN_5MoveleftDown(void) {IN_KeyDown(&cis[4].in_moveleft);}
+void IN_5MoveleftUp(void) {IN_KeyUp(&cis[4].in_moveleft);}
+void IN_5MoverightDown(void) {IN_KeyDown(&cis[4].in_moveright);}
+void IN_5MoverightUp(void) {IN_KeyUp(&cis[4].in_moveright);}
+void IN_5SpeedDown(void) {IN_KeyDown(&cis[4].in_speed);}
+void IN_5SpeedUp(void) {IN_KeyUp(&cis[4].in_speed);}
+void IN_5StrafeDown(void) {IN_KeyDown(&cis[4].in_strafe);}
+void IN_5StrafeUp(void) {IN_KeyUp(&cis[4].in_strafe);}
+
+void IN_5Button0Down(void) {IN_KeyDown(&cis[4].in_buttons[0]);}
+void IN_5Button0Up(void) {IN_KeyUp(&cis[4].in_buttons[0]);}
+void IN_5Button1Down(void) {IN_KeyDown(&cis[4].in_buttons[1]);}
+void IN_5Button1Up(void) {IN_KeyUp(&cis[4].in_buttons[1]);}
+void IN_5Button2Down(void) {IN_KeyDown(&cis[4].in_buttons[2]);}
+void IN_5Button2Up(void) {IN_KeyUp(&cis[4].in_buttons[2]);}
+void IN_5Button3Down(void) {IN_KeyDown(&cis[4].in_buttons[3]);}
+void IN_5Button3Up(void) {IN_KeyUp(&cis[4].in_buttons[3]);}
+void IN_5Button4Down(void) {IN_KeyDown(&cis[4].in_buttons[4]);}
+void IN_5Button4Up(void) {IN_KeyUp(&cis[4].in_buttons[4]);}
+void IN_5Button5Down(void) {IN_KeyDown(&cis[4].in_buttons[5]);}
+void IN_5Button5Up(void) {IN_KeyUp(&cis[4].in_buttons[5]);}
+void IN_5Button6Down(void) {IN_KeyDown(&cis[4].in_buttons[6]);}
+void IN_5Button6Up(void) {IN_KeyUp(&cis[4].in_buttons[6]);}
+void IN_5Button7Down(void) {IN_KeyDown(&cis[4].in_buttons[7]);}
+void IN_5Button7Up(void) {IN_KeyUp(&cis[4].in_buttons[7]);}
+void IN_5Button8Down(void) {IN_KeyDown(&cis[4].in_buttons[8]);}
+void IN_5Button8Up(void) {IN_KeyUp(&cis[4].in_buttons[8]);}
+void IN_5Button9Down(void) {IN_KeyDown(&cis[4].in_buttons[9]);}
+void IN_5Button9Up(void) {IN_KeyUp(&cis[4].in_buttons[9]);}
+void IN_5Button10Down(void) {IN_KeyDown(&cis[4].in_buttons[10]);}
+void IN_5Button10Up(void) {IN_KeyUp(&cis[4].in_buttons[10]);}
+void IN_5Button11Down(void) {IN_KeyDown(&cis[4].in_buttons[11]);}
+void IN_5Button11Up(void) {IN_KeyUp(&cis[4].in_buttons[11]);}
+void IN_5Button12Down(void) {IN_KeyDown(&cis[4].in_buttons[12]);}
+void IN_5Button12Up(void) {IN_KeyUp(&cis[4].in_buttons[12]);}
+void IN_5Button13Down(void) {IN_KeyDown(&cis[4].in_buttons[13]);}
+void IN_5Button13Up(void) {IN_KeyUp(&cis[4].in_buttons[13]);}
+void IN_5Button14Down(void) {IN_KeyDown(&cis[4].in_buttons[14]);}
+void IN_5Button14Up(void) {IN_KeyUp(&cis[4].in_buttons[14]);}
+void IN_5Button15Down(void) {IN_KeyDown(&cis[4].in_buttons[15]);}
+void IN_5Button15Up(void) {IN_KeyUp(&cis[4].in_buttons[15]);}
+#endif
+
+#if CL_MAX_SPLITVIEW > 5
+void IN_6UpDown(void) {IN_KeyDown(&cis[5].in_up);}
+void IN_6UpUp(void) {IN_KeyUp(&cis[5].in_up);}
+void IN_6DownDown(void) {IN_KeyDown(&cis[5].in_down);}
+void IN_6DownUp(void) {IN_KeyUp(&cis[5].in_down);}
+void IN_6LeftDown(void) {IN_KeyDown(&cis[5].in_left);}
+void IN_6LeftUp(void) {IN_KeyUp(&cis[5].in_left);}
+void IN_6RightDown(void) {IN_KeyDown(&cis[5].in_right);}
+void IN_6RightUp(void) {IN_KeyUp(&cis[5].in_right);}
+void IN_6ForwardDown(void) {IN_KeyDown(&cis[5].in_forward);}
+void IN_6ForwardUp(void) {IN_KeyUp(&cis[5].in_forward);}
+void IN_6BackDown(void) {IN_KeyDown(&cis[5].in_back);}
+void IN_6BackUp(void) {IN_KeyUp(&cis[5].in_back);}
+void IN_6LookupDown(void) {IN_KeyDown(&cis[5].in_lookup);}
+void IN_6LookupUp(void) {IN_KeyUp(&cis[5].in_lookup);}
+void IN_6LookdownDown(void) {IN_KeyDown(&cis[5].in_lookdown);}
+void IN_6LookdownUp(void) {IN_KeyUp(&cis[5].in_lookdown);}
+void IN_6MoveleftDown(void) {IN_KeyDown(&cis[5].in_moveleft);}
+void IN_6MoveleftUp(void) {IN_KeyUp(&cis[5].in_moveleft);}
+void IN_6MoverightDown(void) {IN_KeyDown(&cis[5].in_moveright);}
+void IN_6MoverightUp(void) {IN_KeyUp(&cis[5].in_moveright);}
+void IN_6SpeedDown(void) {IN_KeyDown(&cis[5].in_speed);}
+void IN_6SpeedUp(void) {IN_KeyUp(&cis[5].in_speed);}
+void IN_6StrafeDown(void) {IN_KeyDown(&cis[5].in_strafe);}
+void IN_6StrafeUp(void) {IN_KeyUp(&cis[5].in_strafe);}
+
+void IN_6Button0Down(void) {IN_KeyDown(&cis[5].in_buttons[0]);}
+void IN_6Button0Up(void) {IN_KeyUp(&cis[5].in_buttons[0]);}
+void IN_6Button1Down(void) {IN_KeyDown(&cis[5].in_buttons[1]);}
+void IN_6Button1Up(void) {IN_KeyUp(&cis[5].in_buttons[1]);}
+void IN_6Button2Down(void) {IN_KeyDown(&cis[5].in_buttons[2]);}
+void IN_6Button2Up(void) {IN_KeyUp(&cis[5].in_buttons[2]);}
+void IN_6Button3Down(void) {IN_KeyDown(&cis[5].in_buttons[3]);}
+void IN_6Button3Up(void) {IN_KeyUp(&cis[5].in_buttons[3]);}
+void IN_6Button4Down(void) {IN_KeyDown(&cis[5].in_buttons[4]);}
+void IN_6Button4Up(void) {IN_KeyUp(&cis[5].in_buttons[4]);}
+void IN_6Button5Down(void) {IN_KeyDown(&cis[5].in_buttons[5]);}
+void IN_6Button5Up(void) {IN_KeyUp(&cis[5].in_buttons[5]);}
+void IN_6Button6Down(void) {IN_KeyDown(&cis[5].in_buttons[6]);}
+void IN_6Button6Up(void) {IN_KeyUp(&cis[5].in_buttons[6]);}
+void IN_6Button7Down(void) {IN_KeyDown(&cis[5].in_buttons[7]);}
+void IN_6Button7Up(void) {IN_KeyUp(&cis[5].in_buttons[7]);}
+void IN_6Button8Down(void) {IN_KeyDown(&cis[5].in_buttons[8]);}
+void IN_6Button8Up(void) {IN_KeyUp(&cis[5].in_buttons[8]);}
+void IN_6Button9Down(void) {IN_KeyDown(&cis[5].in_buttons[9]);}
+void IN_6Button9Up(void) {IN_KeyUp(&cis[5].in_buttons[9]);}
+void IN_6Button10Down(void) {IN_KeyDown(&cis[5].in_buttons[10]);}
+void IN_6Button10Up(void) {IN_KeyUp(&cis[5].in_buttons[10]);}
+void IN_6Button11Down(void) {IN_KeyDown(&cis[5].in_buttons[11]);}
+void IN_6Button11Up(void) {IN_KeyUp(&cis[5].in_buttons[11]);}
+void IN_6Button12Down(void) {IN_KeyDown(&cis[5].in_buttons[12]);}
+void IN_6Button12Up(void) {IN_KeyUp(&cis[5].in_buttons[12]);}
+void IN_6Button13Down(void) {IN_KeyDown(&cis[5].in_buttons[13]);}
+void IN_6Button13Up(void) {IN_KeyUp(&cis[5].in_buttons[13]);}
+void IN_6Button14Down(void) {IN_KeyDown(&cis[5].in_buttons[14]);}
+void IN_6Button14Up(void) {IN_KeyUp(&cis[5].in_buttons[14]);}
+void IN_6Button15Down(void) {IN_KeyDown(&cis[5].in_buttons[15]);}
+void IN_6Button15Up(void) {IN_KeyUp(&cis[5].in_buttons[15]);}
+#endif
+
+#if CL_MAX_SPLITVIEW > 6
+void IN_7UpDown(void) {IN_KeyDown(&cis[6].in_up);}
+void IN_7UpUp(void) {IN_KeyUp(&cis[6].in_up);}
+void IN_7DownDown(void) {IN_KeyDown(&cis[6].in_down);}
+void IN_7DownUp(void) {IN_KeyUp(&cis[6].in_down);}
+void IN_7LeftDown(void) {IN_KeyDown(&cis[6].in_left);}
+void IN_7LeftUp(void) {IN_KeyUp(&cis[6].in_left);}
+void IN_7RightDown(void) {IN_KeyDown(&cis[6].in_right);}
+void IN_7RightUp(void) {IN_KeyUp(&cis[6].in_right);}
+void IN_7ForwardDown(void) {IN_KeyDown(&cis[6].in_forward);}
+void IN_7ForwardUp(void) {IN_KeyUp(&cis[6].in_forward);}
+void IN_7BackDown(void) {IN_KeyDown(&cis[6].in_back);}
+void IN_7BackUp(void) {IN_KeyUp(&cis[6].in_back);}
+void IN_7LookupDown(void) {IN_KeyDown(&cis[6].in_lookup);}
+void IN_7LookupUp(void) {IN_KeyUp(&cis[6].in_lookup);}
+void IN_7LookdownDown(void) {IN_KeyDown(&cis[6].in_lookdown);}
+void IN_7LookdownUp(void) {IN_KeyUp(&cis[6].in_lookdown);}
+void IN_7MoveleftDown(void) {IN_KeyDown(&cis[6].in_moveleft);}
+void IN_7MoveleftUp(void) {IN_KeyUp(&cis[6].in_moveleft);}
+void IN_7MoverightDown(void) {IN_KeyDown(&cis[6].in_moveright);}
+void IN_7MoverightUp(void) {IN_KeyUp(&cis[6].in_moveright);}
+void IN_7SpeedDown(void) {IN_KeyDown(&cis[6].in_speed);}
+void IN_7SpeedUp(void) {IN_KeyUp(&cis[6].in_speed);}
+void IN_7StrafeDown(void) {IN_KeyDown(&cis[6].in_strafe);}
+void IN_7StrafeUp(void) {IN_KeyUp(&cis[6].in_strafe);}
+
+void IN_7Button0Down(void) {IN_KeyDown(&cis[6].in_buttons[0]);}
+void IN_7Button0Up(void) {IN_KeyUp(&cis[6].in_buttons[0]);}
+void IN_7Button1Down(void) {IN_KeyDown(&cis[6].in_buttons[1]);}
+void IN_7Button1Up(void) {IN_KeyUp(&cis[6].in_buttons[1]);}
+void IN_7Button2Down(void) {IN_KeyDown(&cis[6].in_buttons[2]);}
+void IN_7Button2Up(void) {IN_KeyUp(&cis[6].in_buttons[2]);}
+void IN_7Button3Down(void) {IN_KeyDown(&cis[6].in_buttons[3]);}
+void IN_7Button3Up(void) {IN_KeyUp(&cis[6].in_buttons[3]);}
+void IN_7Button4Down(void) {IN_KeyDown(&cis[6].in_buttons[4]);}
+void IN_7Button4Up(void) {IN_KeyUp(&cis[6].in_buttons[4]);}
+void IN_7Button5Down(void) {IN_KeyDown(&cis[6].in_buttons[5]);}
+void IN_7Button5Up(void) {IN_KeyUp(&cis[6].in_buttons[5]);}
+void IN_7Button6Down(void) {IN_KeyDown(&cis[6].in_buttons[6]);}
+void IN_7Button6Up(void) {IN_KeyUp(&cis[6].in_buttons[6]);}
+void IN_7Button7Down(void) {IN_KeyDown(&cis[6].in_buttons[7]);}
+void IN_7Button7Up(void) {IN_KeyUp(&cis[6].in_buttons[7]);}
+void IN_7Button8Down(void) {IN_KeyDown(&cis[6].in_buttons[8]);}
+void IN_7Button8Up(void) {IN_KeyUp(&cis[6].in_buttons[8]);}
+void IN_7Button9Down(void) {IN_KeyDown(&cis[6].in_buttons[9]);}
+void IN_7Button9Up(void) {IN_KeyUp(&cis[6].in_buttons[9]);}
+void IN_7Button10Down(void) {IN_KeyDown(&cis[6].in_buttons[10]);}
+void IN_7Button10Up(void) {IN_KeyUp(&cis[6].in_buttons[10]);}
+void IN_7Button11Down(void) {IN_KeyDown(&cis[6].in_buttons[11]);}
+void IN_7Button11Up(void) {IN_KeyUp(&cis[6].in_buttons[11]);}
+void IN_7Button12Down(void) {IN_KeyDown(&cis[6].in_buttons[12]);}
+void IN_7Button12Up(void) {IN_KeyUp(&cis[6].in_buttons[12]);}
+void IN_7Button13Down(void) {IN_KeyDown(&cis[6].in_buttons[13]);}
+void IN_7Button13Up(void) {IN_KeyUp(&cis[6].in_buttons[13]);}
+void IN_7Button14Down(void) {IN_KeyDown(&cis[6].in_buttons[14]);}
+void IN_7Button14Up(void) {IN_KeyUp(&cis[6].in_buttons[14]);}
+void IN_7Button15Down(void) {IN_KeyDown(&cis[6].in_buttons[15]);}
+void IN_7Button15Up(void) {IN_KeyUp(&cis[6].in_buttons[15]);}
+#endif
+
+#if CL_MAX_SPLITVIEW > 7
+void IN_8UpDown(void) {IN_KeyDown(&cis[7].in_up);}
+void IN_8UpUp(void) {IN_KeyUp(&cis[7].in_up);}
+void IN_8DownDown(void) {IN_KeyDown(&cis[7].in_down);}
+void IN_8DownUp(void) {IN_KeyUp(&cis[7].in_down);}
+void IN_8LeftDown(void) {IN_KeyDown(&cis[7].in_left);}
+void IN_8LeftUp(void) {IN_KeyUp(&cis[7].in_left);}
+void IN_8RightDown(void) {IN_KeyDown(&cis[7].in_right);}
+void IN_8RightUp(void) {IN_KeyUp(&cis[7].in_right);}
+void IN_8ForwardDown(void) {IN_KeyDown(&cis[7].in_forward);}
+void IN_8ForwardUp(void) {IN_KeyUp(&cis[7].in_forward);}
+void IN_8BackDown(void) {IN_KeyDown(&cis[7].in_back);}
+void IN_8BackUp(void) {IN_KeyUp(&cis[7].in_back);}
+void IN_8LookupDown(void) {IN_KeyDown(&cis[7].in_lookup);}
+void IN_8LookupUp(void) {IN_KeyUp(&cis[7].in_lookup);}
+void IN_8LookdownDown(void) {IN_KeyDown(&cis[7].in_lookdown);}
+void IN_8LookdownUp(void) {IN_KeyUp(&cis[7].in_lookdown);}
+void IN_8MoveleftDown(void) {IN_KeyDown(&cis[7].in_moveleft);}
+void IN_8MoveleftUp(void) {IN_KeyUp(&cis[7].in_moveleft);}
+void IN_8MoverightDown(void) {IN_KeyDown(&cis[7].in_moveright);}
+void IN_8MoverightUp(void) {IN_KeyUp(&cis[7].in_moveright);}
+void IN_8SpeedDown(void) {IN_KeyDown(&cis[7].in_speed);}
+void IN_8SpeedUp(void) {IN_KeyUp(&cis[7].in_speed);}
+void IN_8StrafeDown(void) {IN_KeyDown(&cis[7].in_strafe);}
+void IN_8StrafeUp(void) {IN_KeyUp(&cis[7].in_strafe);}
+
+void IN_8Button0Down(void) {IN_KeyDown(&cis[7].in_buttons[0]);}
+void IN_8Button0Up(void) {IN_KeyUp(&cis[7].in_buttons[0]);}
+void IN_8Button1Down(void) {IN_KeyDown(&cis[7].in_buttons[1]);}
+void IN_8Button1Up(void) {IN_KeyUp(&cis[7].in_buttons[1]);}
+void IN_8Button2Down(void) {IN_KeyDown(&cis[7].in_buttons[2]);}
+void IN_8Button2Up(void) {IN_KeyUp(&cis[7].in_buttons[2]);}
+void IN_8Button3Down(void) {IN_KeyDown(&cis[7].in_buttons[3]);}
+void IN_8Button3Up(void) {IN_KeyUp(&cis[7].in_buttons[3]);}
+void IN_8Button4Down(void) {IN_KeyDown(&cis[7].in_buttons[4]);}
+void IN_8Button4Up(void) {IN_KeyUp(&cis[7].in_buttons[4]);}
+void IN_8Button5Down(void) {IN_KeyDown(&cis[7].in_buttons[5]);}
+void IN_8Button5Up(void) {IN_KeyUp(&cis[7].in_buttons[5]);}
+void IN_8Button6Down(void) {IN_KeyDown(&cis[7].in_buttons[6]);}
+void IN_8Button6Up(void) {IN_KeyUp(&cis[7].in_buttons[6]);}
+void IN_8Button7Down(void) {IN_KeyDown(&cis[7].in_buttons[7]);}
+void IN_8Button7Up(void) {IN_KeyUp(&cis[7].in_buttons[7]);}
+void IN_8Button8Down(void) {IN_KeyDown(&cis[7].in_buttons[8]);}
+void IN_8Button8Up(void) {IN_KeyUp(&cis[7].in_buttons[8]);}
+void IN_8Button9Down(void) {IN_KeyDown(&cis[7].in_buttons[9]);}
+void IN_8Button9Up(void) {IN_KeyUp(&cis[7].in_buttons[9]);}
+void IN_8Button10Down(void) {IN_KeyDown(&cis[7].in_buttons[10]);}
+void IN_8Button10Up(void) {IN_KeyUp(&cis[7].in_buttons[10]);}
+void IN_8Button11Down(void) {IN_KeyDown(&cis[7].in_buttons[11]);}
+void IN_8Button11Up(void) {IN_KeyUp(&cis[7].in_buttons[11]);}
+void IN_8Button12Down(void) {IN_KeyDown(&cis[7].in_buttons[12]);}
+void IN_8Button12Up(void) {IN_KeyUp(&cis[7].in_buttons[12]);}
+void IN_8Button13Down(void) {IN_KeyDown(&cis[7].in_buttons[13]);}
+void IN_8Button13Up(void) {IN_KeyUp(&cis[7].in_buttons[13]);}
+void IN_8Button14Down(void) {IN_KeyDown(&cis[7].in_buttons[14]);}
+void IN_8Button14Up(void) {IN_KeyUp(&cis[7].in_buttons[14]);}
+void IN_8Button15Down(void) {IN_KeyDown(&cis[7].in_buttons[15]);}
+void IN_8Button15Up(void) {IN_KeyUp(&cis[7].in_buttons[15]);}
+#endif
+
 #ifdef USE_VOIP
 void IN_VoipRecordDown(void)
 {
@@ -488,6 +728,30 @@ void IN_3CenterView (void) {
 void IN_4CenterView (void) {
 	IN_CenterView_Main(3);
 }
+
+#if CL_MAX_SPLITVIEW > 4
+void IN_5CenterView (void) {
+	IN_CenterView_Main(4);
+}
+#endif
+
+#if CL_MAX_SPLITVIEW > 5
+void IN_6CenterView (void) {
+	IN_CenterView_Main(5);
+}
+#endif
+
+#if CL_MAX_SPLITVIEW > 6
+void IN_7CenterView (void) {
+	IN_CenterView_Main(6);
+}
+#endif
+
+#if CL_MAX_SPLITVIEW > 7
+void IN_8CenterView (void) {
+	IN_CenterView_Main(7);
+}
+#endif
 
 
 //==========================================================================
@@ -1437,6 +1701,250 @@ void CL_InitInput( void ) {
 	Cmd_AddCommand ("-4button14", IN_4Button14Up);
 #endif
 
+#if CL_MAX_SPLITVIEW > 4
+	Cmd_AddCommand ("5centerview",IN_5CenterView);
+
+	Cmd_AddCommand ("+5moveup",IN_5UpDown);
+	Cmd_AddCommand ("-5moveup",IN_5UpUp);
+	Cmd_AddCommand ("+5movedown",IN_5DownDown);
+	Cmd_AddCommand ("-5movedown",IN_5DownUp);
+	Cmd_AddCommand ("+5left",IN_5LeftDown);
+	Cmd_AddCommand ("-5left",IN_5LeftUp);
+	Cmd_AddCommand ("+5right",IN_5RightDown);
+	Cmd_AddCommand ("-5right",IN_5RightUp);
+	Cmd_AddCommand ("+5forward",IN_5ForwardDown);
+	Cmd_AddCommand ("-5forward",IN_5ForwardUp);
+	Cmd_AddCommand ("+5back",IN_5BackDown);
+	Cmd_AddCommand ("-5back",IN_5BackUp);
+	Cmd_AddCommand ("+5lookup",IN_5LookupDown);
+	Cmd_AddCommand ("-5lookup",IN_5LookupUp);
+	Cmd_AddCommand ("+5lookdown",IN_5LookdownDown);
+	Cmd_AddCommand ("-5lookdown",IN_5LookdownUp);
+	Cmd_AddCommand ("+5strafe",IN_5StrafeDown);
+	Cmd_AddCommand ("-5strafe",IN_5StrafeUp);
+	Cmd_AddCommand ("+5moveleft",IN_5MoveleftDown);
+	Cmd_AddCommand ("-5moveleft",IN_5MoveleftUp);
+	Cmd_AddCommand ("+5moveright",IN_5MoverightDown);
+	Cmd_AddCommand ("-5moveright",IN_5MoverightUp);
+	Cmd_AddCommand ("+5speed",IN_5SpeedDown);
+	Cmd_AddCommand ("-5speed",IN_5SpeedUp);
+	Cmd_AddCommand ("+5attack",IN_5Button0Down);
+	Cmd_AddCommand ("-5attack",IN_5Button0Up);
+	Cmd_AddCommand ("+5button0",IN_5Button0Down);
+	Cmd_AddCommand ("-5button0",IN_5Button0Up);
+	Cmd_AddCommand ("+5button1",IN_5Button1Down);
+	Cmd_AddCommand ("-5button1",IN_5Button1Up);
+	Cmd_AddCommand ("+5button2",IN_5Button2Down);
+	Cmd_AddCommand ("-5button2",IN_5Button2Up);
+	Cmd_AddCommand ("+5button3",IN_5Button3Down);
+	Cmd_AddCommand ("-5button3",IN_5Button3Up);
+	Cmd_AddCommand ("+5button4",IN_5Button4Down);
+	Cmd_AddCommand ("-5button4",IN_5Button4Up);
+	Cmd_AddCommand ("+5button5",IN_5Button5Down);
+	Cmd_AddCommand ("-5button5",IN_5Button5Up);
+	Cmd_AddCommand ("+5button6",IN_5Button6Down);
+	Cmd_AddCommand ("-5button6",IN_5Button6Up);
+	Cmd_AddCommand ("+5button7",IN_5Button7Down);
+	Cmd_AddCommand ("-5button7",IN_5Button7Up);
+	Cmd_AddCommand ("+5button8",IN_5Button8Down);
+	Cmd_AddCommand ("-5button8",IN_5Button8Up);
+	Cmd_AddCommand ("+5button9",IN_5Button9Down);
+	Cmd_AddCommand ("-5button9",IN_5Button9Up);
+	Cmd_AddCommand ("+5button10",IN_5Button10Down);
+	Cmd_AddCommand ("-5button10",IN_5Button10Up);
+	Cmd_AddCommand ("+5button11",IN_5Button11Down);
+	Cmd_AddCommand ("-5button11",IN_5Button11Up);
+	Cmd_AddCommand ("+5button12",IN_5Button12Down);
+	Cmd_AddCommand ("-5button12",IN_5Button12Up);
+	Cmd_AddCommand ("+5button13",IN_5Button13Down);
+	Cmd_AddCommand ("-5button13",IN_5Button13Up);
+	Cmd_AddCommand ("+5button14",IN_5Button14Down);
+	Cmd_AddCommand ("-5button14",IN_5Button14Up);
+#endif
+
+#if CL_MAX_SPLITVIEW > 5
+	Cmd_AddCommand ("6centerview",IN_6CenterView);
+
+	Cmd_AddCommand ("+6moveup",IN_6UpDown);
+	Cmd_AddCommand ("-6moveup",IN_6UpUp);
+	Cmd_AddCommand ("+6movedown",IN_6DownDown);
+	Cmd_AddCommand ("-6movedown",IN_6DownUp);
+	Cmd_AddCommand ("+6left",IN_6LeftDown);
+	Cmd_AddCommand ("-6left",IN_6LeftUp);
+	Cmd_AddCommand ("+6right",IN_6RightDown);
+	Cmd_AddCommand ("-6right",IN_6RightUp);
+	Cmd_AddCommand ("+6forward",IN_6ForwardDown);
+	Cmd_AddCommand ("-6forward",IN_6ForwardUp);
+	Cmd_AddCommand ("+6back",IN_6BackDown);
+	Cmd_AddCommand ("-6back",IN_6BackUp);
+	Cmd_AddCommand ("+6lookup",IN_6LookupDown);
+	Cmd_AddCommand ("-6lookup",IN_6LookupUp);
+	Cmd_AddCommand ("+6lookdown",IN_6LookdownDown);
+	Cmd_AddCommand ("-6lookdown",IN_6LookdownUp);
+	Cmd_AddCommand ("+6strafe",IN_6StrafeDown);
+	Cmd_AddCommand ("-6strafe",IN_6StrafeUp);
+	Cmd_AddCommand ("+6moveleft",IN_6MoveleftDown);
+	Cmd_AddCommand ("-6moveleft",IN_6MoveleftUp);
+	Cmd_AddCommand ("+6moveright",IN_6MoverightDown);
+	Cmd_AddCommand ("-6moveright",IN_6MoverightUp);
+	Cmd_AddCommand ("+6speed",IN_6SpeedDown);
+	Cmd_AddCommand ("-6speed",IN_6SpeedUp);
+	Cmd_AddCommand ("+6attack",IN_6Button0Down);
+	Cmd_AddCommand ("-6attack",IN_6Button0Up);
+	Cmd_AddCommand ("+6button0",IN_6Button0Down);
+	Cmd_AddCommand ("-6button0",IN_6Button0Up);
+	Cmd_AddCommand ("+6button1",IN_6Button1Down);
+	Cmd_AddCommand ("-6button1",IN_6Button1Up);
+	Cmd_AddCommand ("+6button2",IN_6Button2Down);
+	Cmd_AddCommand ("-6button2",IN_6Button2Up);
+	Cmd_AddCommand ("+6button3",IN_6Button3Down);
+	Cmd_AddCommand ("-6button3",IN_6Button3Up);
+	Cmd_AddCommand ("+6button4",IN_6Button4Down);
+	Cmd_AddCommand ("-6button4",IN_6Button4Up);
+	Cmd_AddCommand ("+6button5",IN_6Button5Down);
+	Cmd_AddCommand ("-6button5",IN_6Button5Up);
+	Cmd_AddCommand ("+6button6",IN_6Button6Down);
+	Cmd_AddCommand ("-6button6",IN_6Button6Up);
+	Cmd_AddCommand ("+6button7",IN_6Button7Down);
+	Cmd_AddCommand ("-6button7",IN_6Button7Up);
+	Cmd_AddCommand ("+6button8",IN_6Button8Down);
+	Cmd_AddCommand ("-6button8",IN_6Button8Up);
+	Cmd_AddCommand ("+6button9",IN_6Button9Down);
+	Cmd_AddCommand ("-6button9",IN_6Button9Up);
+	Cmd_AddCommand ("+6button10",IN_6Button10Down);
+	Cmd_AddCommand ("-6button10",IN_6Button10Up);
+	Cmd_AddCommand ("+6button11",IN_6Button11Down);
+	Cmd_AddCommand ("-6button11",IN_6Button11Up);
+	Cmd_AddCommand ("+6button12",IN_6Button12Down);
+	Cmd_AddCommand ("-6button12",IN_6Button12Up);
+	Cmd_AddCommand ("+6button13",IN_6Button13Down);
+	Cmd_AddCommand ("-6button13",IN_6Button13Up);
+	Cmd_AddCommand ("+6button14",IN_6Button14Down);
+	Cmd_AddCommand ("-6button14",IN_6Button14Up);
+#endif
+
+#if CL_MAX_SPLITVIEW > 6
+	Cmd_AddCommand ("7centerview",IN_7CenterView);
+
+	Cmd_AddCommand ("+7moveup",IN_7UpDown);
+	Cmd_AddCommand ("-7moveup",IN_7UpUp);
+	Cmd_AddCommand ("+7movedown",IN_7DownDown);
+	Cmd_AddCommand ("-7movedown",IN_7DownUp);
+	Cmd_AddCommand ("+7left",IN_7LeftDown);
+	Cmd_AddCommand ("-7left",IN_7LeftUp);
+	Cmd_AddCommand ("+7right",IN_7RightDown);
+	Cmd_AddCommand ("-7right",IN_7RightUp);
+	Cmd_AddCommand ("+7forward",IN_7ForwardDown);
+	Cmd_AddCommand ("-7forward",IN_7ForwardUp);
+	Cmd_AddCommand ("+7back",IN_7BackDown);
+	Cmd_AddCommand ("-7back",IN_7BackUp);
+	Cmd_AddCommand ("+7lookup",IN_7LookupDown);
+	Cmd_AddCommand ("-7lookup",IN_7LookupUp);
+	Cmd_AddCommand ("+7lookdown",IN_7LookdownDown);
+	Cmd_AddCommand ("-7lookdown",IN_7LookdownUp);
+	Cmd_AddCommand ("+7strafe",IN_7StrafeDown);
+	Cmd_AddCommand ("-7strafe",IN_7StrafeUp);
+	Cmd_AddCommand ("+7moveleft",IN_7MoveleftDown);
+	Cmd_AddCommand ("-7moveleft",IN_7MoveleftUp);
+	Cmd_AddCommand ("+7moveright",IN_7MoverightDown);
+	Cmd_AddCommand ("-7moveright",IN_7MoverightUp);
+	Cmd_AddCommand ("+7speed",IN_7SpeedDown);
+	Cmd_AddCommand ("-7speed",IN_7SpeedUp);
+	Cmd_AddCommand ("+7attack",IN_7Button0Down);
+	Cmd_AddCommand ("-7attack",IN_7Button0Up);
+	Cmd_AddCommand ("+7button0",IN_7Button0Down);
+	Cmd_AddCommand ("-7button0",IN_7Button0Up);
+	Cmd_AddCommand ("+7button1",IN_7Button1Down);
+	Cmd_AddCommand ("-7button1",IN_7Button1Up);
+	Cmd_AddCommand ("+7button2",IN_7Button2Down);
+	Cmd_AddCommand ("-7button2",IN_7Button2Up);
+	Cmd_AddCommand ("+7button3",IN_7Button3Down);
+	Cmd_AddCommand ("-7button3",IN_7Button3Up);
+	Cmd_AddCommand ("+7button4",IN_7Button4Down);
+	Cmd_AddCommand ("-7button4",IN_7Button4Up);
+	Cmd_AddCommand ("+7button5",IN_7Button5Down);
+	Cmd_AddCommand ("-7button5",IN_7Button5Up);
+	Cmd_AddCommand ("+7button6",IN_7Button6Down);
+	Cmd_AddCommand ("-7button6",IN_7Button6Up);
+	Cmd_AddCommand ("+7button7",IN_7Button7Down);
+	Cmd_AddCommand ("-7button7",IN_7Button7Up);
+	Cmd_AddCommand ("+7button8",IN_7Button8Down);
+	Cmd_AddCommand ("-7button8",IN_7Button8Up);
+	Cmd_AddCommand ("+7button9",IN_7Button9Down);
+	Cmd_AddCommand ("-7button9",IN_7Button9Up);
+	Cmd_AddCommand ("+7button10",IN_7Button10Down);
+	Cmd_AddCommand ("-7button10",IN_7Button10Up);
+	Cmd_AddCommand ("+7button11",IN_7Button11Down);
+	Cmd_AddCommand ("-7button11",IN_7Button11Up);
+	Cmd_AddCommand ("+7button12",IN_7Button12Down);
+	Cmd_AddCommand ("-7button12",IN_7Button12Up);
+	Cmd_AddCommand ("+7button13",IN_7Button13Down);
+	Cmd_AddCommand ("-7button13",IN_7Button13Up);
+	Cmd_AddCommand ("+7button14",IN_7Button14Down);
+	Cmd_AddCommand ("-7button14",IN_7Button14Up);
+#endif
+
+#if CL_MAX_SPLITVIEW > 7
+	Cmd_AddCommand ("8centerview",IN_8CenterView);
+
+	Cmd_AddCommand ("+8moveup",IN_8UpDown);
+	Cmd_AddCommand ("-8moveup",IN_8UpUp);
+	Cmd_AddCommand ("+8movedown",IN_8DownDown);
+	Cmd_AddCommand ("-8movedown",IN_8DownUp);
+	Cmd_AddCommand ("+8left",IN_8LeftDown);
+	Cmd_AddCommand ("-8left",IN_8LeftUp);
+	Cmd_AddCommand ("+8right",IN_8RightDown);
+	Cmd_AddCommand ("-8right",IN_8RightUp);
+	Cmd_AddCommand ("+8forward",IN_8ForwardDown);
+	Cmd_AddCommand ("-8forward",IN_8ForwardUp);
+	Cmd_AddCommand ("+8back",IN_8BackDown);
+	Cmd_AddCommand ("-8back",IN_8BackUp);
+	Cmd_AddCommand ("+8lookup",IN_8LookupDown);
+	Cmd_AddCommand ("-8lookup",IN_8LookupUp);
+	Cmd_AddCommand ("+8lookdown",IN_8LookdownDown);
+	Cmd_AddCommand ("-8lookdown",IN_8LookdownUp);
+	Cmd_AddCommand ("+8strafe",IN_8StrafeDown);
+	Cmd_AddCommand ("-8strafe",IN_8StrafeUp);
+	Cmd_AddCommand ("+8moveleft",IN_8MoveleftDown);
+	Cmd_AddCommand ("-8moveleft",IN_8MoveleftUp);
+	Cmd_AddCommand ("+8moveright",IN_8MoverightDown);
+	Cmd_AddCommand ("-8moveright",IN_8MoverightUp);
+	Cmd_AddCommand ("+8speed",IN_8SpeedDown);
+	Cmd_AddCommand ("-8speed",IN_8SpeedUp);
+	Cmd_AddCommand ("+8attack",IN_8Button0Down);
+	Cmd_AddCommand ("-8attack",IN_8Button0Up);
+	Cmd_AddCommand ("+8button0",IN_8Button0Down);
+	Cmd_AddCommand ("-8button0",IN_8Button0Up);
+	Cmd_AddCommand ("+8button1",IN_8Button1Down);
+	Cmd_AddCommand ("-8button1",IN_8Button1Up);
+	Cmd_AddCommand ("+8button2",IN_8Button2Down);
+	Cmd_AddCommand ("-8button2",IN_8Button2Up);
+	Cmd_AddCommand ("+8button3",IN_8Button3Down);
+	Cmd_AddCommand ("-8button3",IN_8Button3Up);
+	Cmd_AddCommand ("+8button4",IN_8Button4Down);
+	Cmd_AddCommand ("-8button4",IN_8Button4Up);
+	Cmd_AddCommand ("+8button5",IN_8Button5Down);
+	Cmd_AddCommand ("-8button5",IN_8Button5Up);
+	Cmd_AddCommand ("+8button6",IN_8Button6Down);
+	Cmd_AddCommand ("-8button6",IN_8Button6Up);
+	Cmd_AddCommand ("+8button7",IN_8Button7Down);
+	Cmd_AddCommand ("-8button7",IN_8Button7Up);
+	Cmd_AddCommand ("+8button8",IN_8Button8Down);
+	Cmd_AddCommand ("-8button8",IN_8Button8Up);
+	Cmd_AddCommand ("+8button9",IN_8Button9Down);
+	Cmd_AddCommand ("-8button9",IN_8Button9Up);
+	Cmd_AddCommand ("+8button10",IN_8Button10Down);
+	Cmd_AddCommand ("-8button10",IN_8Button10Up);
+	Cmd_AddCommand ("+8button11",IN_8Button11Down);
+	Cmd_AddCommand ("-8button11",IN_8Button11Up);
+	Cmd_AddCommand ("+8button12",IN_8Button12Down);
+	Cmd_AddCommand ("-8button12",IN_8Button12Up);
+	Cmd_AddCommand ("+8button13",IN_8Button13Down);
+	Cmd_AddCommand ("-8button13",IN_8Button13Up);
+	Cmd_AddCommand ("+8button14",IN_8Button14Down);
+	Cmd_AddCommand ("-8button14",IN_8Button14Up);
+#endif
+
 	cl_nodelta = Cvar_Get ("cl_nodelta", "0", 0);
 	cl_debugMove = Cvar_Get ("cl_debugMove", "0", 0);
 }
@@ -1690,4 +2198,26 @@ void CL_ShutdownInput(void)
 	Cmd_RemoveCommand("-4button13");
 	Cmd_RemoveCommand("+4button14");
 	Cmd_RemoveCommand("-4button14");
+
+#if CL_MAX_SPLITVIEW > 4
+	{
+		static const char *commandNames[] = {
+			"moveup", "movedown", "left", "right", "forward", "back",
+			"lookup", "lookdown", "strafe", "moveleft", "moveright", "speed", "attack"
+		};
+		int localClient, command, button;
+
+		for (localClient = 4; localClient < CL_MAX_SPLITVIEW; localClient++) {
+			Cmd_RemoveCommand(Com_LocalClientCvarName(localClient, "centerview"));
+			for (command = 0; command < ARRAY_LEN(commandNames); command++) {
+				Cmd_RemoveCommand(va("+%s", Com_LocalClientCvarName(localClient, commandNames[command])));
+				Cmd_RemoveCommand(va("-%s", Com_LocalClientCvarName(localClient, commandNames[command])));
+			}
+			for (button = 0; button < 15; button++) {
+				Cmd_RemoveCommand(va("+%dbutton%d", localClient + 1, button));
+				Cmd_RemoveCommand(va("-%dbutton%d", localClient + 1, button));
+			}
+		}
+	}
+#endif
 }

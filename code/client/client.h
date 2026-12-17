@@ -59,6 +59,11 @@ Suite 120, Rockville, Maryland 20850 USA.
 
 #define	RETRANSMIT_TIMEOUT	3000	// time between connection packet retransmits
 
+// Optional Pad-Hub lobby/profile integration (cl_padhub.c)
+void CL_PadHubInit( void );
+void CL_PadHubFrame( void );
+void CL_PadHubShutdown( void );
+
 // snapshots are a view of the server at a given time
 typedef struct {
 	qboolean		valid;			// cleared if delta parsing was invalid

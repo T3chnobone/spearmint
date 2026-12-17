@@ -758,6 +758,30 @@ static qboolean BotAlreadySelected( const char *checkName ) {
 
 /*
 =================
+ServerOptions_HumanPlayerMask
+
+Keep the local player mask identical to the Human entries in the player list.
+An entirely empty selection falls back to player 1 so a local server can start.
+=================
+*/
+static int ServerOptions_HumanPlayerMask( void ) {
+	int localClients = 0;
+	int n;
+
+	for ( n = 0; n < UI_MaxSplitView(); n++ ) {
+		if ( s_serveroptions.playerType[n].curvalue == PT_HUMAN ) {
+			localClients |= 1 << n;
+		}
+	}
+	if ( !localClients ) {
+		s_serveroptions.playerType[0].curvalue = PT_HUMAN;
+		localClients = 1;
+	}
+	return localClients;
+}
+
+/*
+=================
 ServerOptions_Start
 =================
 */
@@ -795,12 +819,7 @@ static void ServerOptions_Start( void ) {
 		}
 		maxclients++;
 	}
-	for( n = 0, localClients = 1; n < UI_MaxSplitView(); n++ ) {
-		if( s_serveroptions.playerType[n].curvalue != PT_HUMAN ) {
-			continue;
-		}
-		localClients |= (1<<n);
-	}
+	localClients = ServerOptions_HumanPlayerMask();
 
 	// Set the number of local clients
 	trap_Cvar_SetValue( "cl_localClients", localClients );
@@ -899,12 +918,26 @@ static void ServerOptions_Start( void ) {
 
 /*
 =================
+ServerOptions_LobbyPlayerMask
+=================
+*/
+static int ServerOptions_LobbyPlayerMask( void ) {
+	int localClients = (int)trap_Cvar_VariableValue( "cl_localClients" );
+	localClients &= ( 1 << UI_MaxSplitView() ) - 1;
+	return localClients ? localClients : 1;
+}
+
+/*
+=================
 ServerOptions_InitPlayerItems
 =================
 */
 static void ServerOptions_InitPlayerItems( void ) {
 	int		n;
 	int		v;
+	int		localClients = ServerOptions_LobbyPlayerMask();
+	int		hubPlayers = trap_Cvar_VariableValue( "padhub_connected" ) ?
+		(int)trap_Cvar_VariableValue( "padhub_players" ) : 0;
 
 	// init types
 	if( s_serveroptions.multiplayer ) {
@@ -927,10 +960,16 @@ static void ServerOptions_InitPlayerItems( void ) {
 	// if not a dedicated server, first slot is reserved for the human on the server
 	if( s_serveroptions.dedicated.curvalue == 0 ) {
 		for (n = 0; n < UI_MaxSplitView(); n++) {
-			trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName(n, "name"), s_serveroptions.playerNameBuffers[n], sizeof(s_serveroptions.playerNameBuffers[n]) );
+			s_serveroptions.playerNameBuffers[n][0] = '\0';
+			if ( hubPlayers & ( 1 << n ) ) {
+				trap_Cvar_VariableStringBuffer( va( "padhub_player%d", n + 1 ), s_serveroptions.playerNameBuffers[n], sizeof(s_serveroptions.playerNameBuffers[n]) );
+			}
+			if ( !s_serveroptions.playerNameBuffers[n][0] ) {
+				trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName(n, "name"), s_serveroptions.playerNameBuffers[n], sizeof(s_serveroptions.playerNameBuffers[n]) );
+			}
 			Q_CleanStr( s_serveroptions.playerNameBuffers[n] );
 
-			s_serveroptions.playerType[n].curvalue = PT_OPEN;
+			s_serveroptions.playerType[n].curvalue = (localClients & (1 << n)) ? PT_HUMAN : PT_OPEN;
 
 			if (n == 0) {
 				// human

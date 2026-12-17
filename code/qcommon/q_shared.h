@@ -941,11 +941,16 @@ default values.
 #define CVAR_USERINFO2		0x4000 // userinfo for second local player
 #define CVAR_USERINFO3		0x8000 // userinfo for third local player
 #define CVAR_USERINFO4		0x10000 // userinfo for fourth local player
+#define CVAR_USERINFO5		0x20000 // userinfo for fifth local player
+#define CVAR_USERINFO6		0x40000 // userinfo for sixth local player
+#define CVAR_USERINFO7		0x80000 // userinfo for seventh local player
+#define CVAR_USERINFO8		0x100000 // userinfo for eighth local player
 // These flags are only returned by the Cvar_Flags() function
 #define CVAR_MODIFIED		0x40000000	// Cvar was modified
 #define CVAR_NONEXISTENT	0x80000000	// Cvar doesn't exist.
 
-#define CVAR_USERINFO_ALL	(CVAR_USERINFO|CVAR_USERINFO2|CVAR_USERINFO3|CVAR_USERINFO4)
+#define CVAR_USERINFO_EXTRA	(CVAR_USERINFO2|CVAR_USERINFO3|CVAR_USERINFO4|CVAR_USERINFO5|CVAR_USERINFO6|CVAR_USERINFO7|CVAR_USERINFO8)
+#define CVAR_USERINFO_ALL	(CVAR_USERINFO|CVAR_USERINFO_EXTRA)
 
 // nothing outside the Cvar_*() functions should modify these fields!
 typedef struct cvar_s cvar_t;
@@ -1189,7 +1194,7 @@ typedef struct sharedPlayerState_s {
 // Max players for splitscreen
 // Also see CL_MAX_SPLITVIEW in client.h for lowering max supported splitview
 // clients in client/renderer, while still keep network and mod compatibility.
-#define MAX_SPLITVIEW 4
+#define MAX_SPLITVIEW 8
 
 //====================================================================
 

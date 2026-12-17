@@ -2460,7 +2460,7 @@ qboolean CG_AnyScoreboardShowing( void ) {
 
 static qboolean CG_DrawScoreboard( void ) {
 #ifdef MISSIONPACK_HUD
-	static qboolean firstTime[MAX_SPLITVIEW] = {qtrue, qtrue, qtrue, qtrue};
+	static qboolean firstTime[MAX_SPLITVIEW] = {qtrue, qtrue, qtrue, qtrue, qtrue, qtrue, qtrue, qtrue};
 
 	CG_SetScreenPlacement(PLACE_CENTER, PLACE_CENTER);
 

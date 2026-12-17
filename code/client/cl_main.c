@@ -180,7 +180,19 @@ const int cl_userinfoFlags[CL_MAX_SPLITVIEW] = {
 		CVAR_USERINFO3,
 #endif
 #if CL_MAX_SPLITVIEW > 3
-		CVAR_USERINFO4
+		CVAR_USERINFO4,
+#endif
+#if CL_MAX_SPLITVIEW > 4
+		CVAR_USERINFO5,
+#endif
+#if CL_MAX_SPLITVIEW > 5
+		CVAR_USERINFO6,
+#endif
+#if CL_MAX_SPLITVIEW > 6
+		CVAR_USERINFO7,
+#endif
+#if CL_MAX_SPLITVIEW > 7
+		CVAR_USERINFO8
 #endif
 		};
 
@@ -1761,6 +1773,46 @@ void CL_4DropOut_f( void ) {
 }
 #endif
 
+#if CL_MAX_SPLITVIEW > 4
+void CL_5DropIn_f( void ) {
+	CL_DropIn(4);
+}
+
+void CL_5DropOut_f( void ) {
+	CL_DropOut(4);
+}
+#endif
+
+#if CL_MAX_SPLITVIEW > 5
+void CL_6DropIn_f( void ) {
+	CL_DropIn(5);
+}
+
+void CL_6DropOut_f( void ) {
+	CL_DropOut(5);
+}
+#endif
+
+#if CL_MAX_SPLITVIEW > 6
+void CL_7DropIn_f( void ) {
+	CL_DropIn(6);
+}
+
+void CL_7DropOut_f( void ) {
+	CL_DropOut(6);
+}
+#endif
+
+#if CL_MAX_SPLITVIEW > 7
+void CL_8DropIn_f( void ) {
+	CL_DropIn(7);
+}
+
+void CL_8DropOut_f( void ) {
+	CL_DropOut(7);
+}
+#endif
+
 /*
 ==================
 CL_Disconnect_f
@@ -2955,6 +3007,8 @@ void CL_Frame ( int msec ) {
 		return;
 	}
 
+	CL_PadHubFrame();
+
 #ifdef USE_CURL
 	if(clc.downloadCURLM) {
 		CL_cURL_PerformDownload();
@@ -3702,6 +3756,22 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("4dropin", CL_4DropIn_f);
 	Cmd_AddCommand ("4dropout", CL_4DropOut_f);
 #endif
+#if CL_MAX_SPLITVIEW > 4
+	Cmd_AddCommand ("5dropin", CL_5DropIn_f);
+	Cmd_AddCommand ("5dropout", CL_5DropOut_f);
+#endif
+#if CL_MAX_SPLITVIEW > 5
+	Cmd_AddCommand ("6dropin", CL_6DropIn_f);
+	Cmd_AddCommand ("6dropout", CL_6DropOut_f);
+#endif
+#if CL_MAX_SPLITVIEW > 6
+	Cmd_AddCommand ("7dropin", CL_7DropIn_f);
+	Cmd_AddCommand ("7dropout", CL_7DropOut_f);
+#endif
+#if CL_MAX_SPLITVIEW > 7
+	Cmd_AddCommand ("8dropin", CL_8DropIn_f);
+	Cmd_AddCommand ("8dropout", CL_8DropOut_f);
+#endif
 	Cmd_AddCommand ("configstrings", CL_Configstrings_f);
 	Cmd_AddCommand ("clientinfo", CL_Clientinfo_f);
 	Cmd_AddCommand ("snd_restart", CL_Snd_Restart_f);
@@ -3737,6 +3807,7 @@ void CL_Init( void ) {
 	CL_GenerateQKey();
 	Cvar_Get( "cl_guid", "", CVAR_USERINFO | CVAR_ROM );
 	CL_UpdateGUID( NULL, 0 );
+	CL_PadHubInit();
 
 	Com_Printf( "----- Client Initialization Complete -----\n" );
 }
@@ -3769,7 +3840,8 @@ void CL_Shutdown(char *finalmsg, qboolean disconnect, qboolean quit)
 
 	if(disconnect)
 		CL_Disconnect(qtrue);
-	
+
+	CL_PadHubShutdown();
 	CL_ClearMemory(qtrue);
 	CL_Snd_Shutdown();
 

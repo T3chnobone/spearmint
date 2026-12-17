@@ -438,12 +438,21 @@ static bind_t g_bindings4[] =
 	MINIBIND(0, -1, -1),
 };
 
+static bind_t g_bindings5[ARRAY_LEN(g_bindings2)];
+static bind_t g_bindings6[ARRAY_LEN(g_bindings2)];
+static bind_t g_bindings7[ARRAY_LEN(g_bindings2)];
+static bind_t g_bindings8[ARRAY_LEN(g_bindings2)];
+
 bind_t *g_bindings_list[MAX_SPLITVIEW] =
 {
 	g_bindings,
 	g_bindings2,
 	g_bindings3,
-	g_bindings4
+	g_bindings4,
+	g_bindings5,
+	g_bindings6,
+	g_bindings7,
+	g_bindings8
 };
 
 static configcvar_t g_configcvars[] =
@@ -452,16 +461,28 @@ static configcvar_t g_configcvars[] =
 	{"2cl_run",			0,					0},
 	{"3cl_run",			0,					0},
 	{"4cl_run",			0,					0},
+	{"5cl_run",			0,					0},
+	{"6cl_run",			0,					0},
+	{"7cl_run",			0,					0},
+	{"8cl_run",			0,					0},
 	{"m_pitch",			0,					0},
 	{"cg_autoswitch",	0,					0},
 	{"2cg_autoswitch",	0,					0},
 	{"3cg_autoswitch",	0,					0},
 	{"4cg_autoswitch",	0,					0},
+	{"5cg_autoswitch",	0,					0},
+	{"6cg_autoswitch",	0,					0},
+	{"7cg_autoswitch",	0,					0},
+	{"8cg_autoswitch",	0,					0},
 	{"sensitivity",		0,					0},
 	{"in_joystickThreshold",	0,			0},
 	{"2in_joystickThreshold",	0,			0},
 	{"3in_joystickThreshold",	0,			0},
 	{"4in_joystickThreshold",	0,			0},
+	{"5in_joystickThreshold",	0,			0},
+	{"6in_joystickThreshold",	0,			0},
+	{"7in_joystickThreshold",	0,			0},
+	{"8in_joystickThreshold",	0,			0},
 	{"m_filter",		0,					0},
 	{"cl_freelook",		0,					0},
 	{NULL,				0,					0}
@@ -1081,6 +1102,10 @@ static void Controls_GetConfig( void )
 	int		twokeys[2];
 	bind_t*	bindptr;
 
+	for (j = 4; j < UI_MaxSplitView(); j++) {
+		memcpy(g_bindings_list[j], g_bindings2, sizeof(g_bindings2));
+	}
+
 	// put the bindings into a local store
 	bindptr = g_bindings;
 
@@ -1524,13 +1549,7 @@ static void Controls_MenuInit( int localClient )
 	} else {
 		s_controls.controls = g_mini_controls;
 
-		if (s_controls.localClient == 1) {
-			s_controls.bindings = g_bindings2;
-		} else if (s_controls.localClient == 2) {
-			s_controls.bindings = g_bindings3;
-		} else {
-			s_controls.bindings = g_bindings4;
-		}
+		s_controls.bindings = g_bindings_list[s_controls.localClient];
 	}
 
 	Controls_Cache();

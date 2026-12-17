@@ -103,13 +103,14 @@ void CG_AdjustFrom640( float *x, float *y, float *w, float *h ) {
 		else if (cg.numViewports == 3 && cg.viewport == 2) {
 			down = qtrue;
 		}
-		else if (cg.numViewports <= 4) {
-			if (cg.viewport == 1 || cg.viewport == 3) {
-				right = qtrue;
-			}
-			if (cg.viewport == 2 || cg.viewport == 3) {
-				down = qtrue;
-			}
+		else if (cg.numViewports >= 4 && cg.numViewports <= 8) {
+			int columns = (cg.numViewports == 4) ? 2 : ((cg.numViewports <= 6) ? 3 : 4);
+			int column = cg.viewport % columns;
+			int row = cg.viewport / columns;
+
+			viewXBias = 2 * column;
+			*x += SCREEN_WIDTH * column;
+			*y += SCREEN_HEIGHT * row;
 		}
 
 		if (cg.viewport != 0 && (cg.numViewports == 2 || cg.numViewports == 3) && cg_splitviewVertical.integer) {

@@ -238,17 +238,13 @@ static void CG_CalcVrect (void) {
 				}
 			}
 		}
-	} else if (cg.numViewports > 1 && cg.numViewports <= 4) {
-		viewWidth *= 0.5f;
+	} else if (cg.numViewports >= 4 && cg.numViewports <= 8) {
+		int columns = (cg.numViewports == 4) ? 2 : ((cg.numViewports <= 6) ? 3 : 4);
+
+		viewWidth /= columns;
 		viewHeight *= 0.5f;
-
-		if (cg.viewport == 1 || cg.viewport == 3) {
-			viewX += viewWidth;
-		}
-
-		if (cg.viewport == 2 || cg.viewport == 3) {
-			viewY += viewHeight;
-		}
+		viewX += (cg.viewport % columns) * viewWidth;
+		viewY += (cg.viewport / columns) * viewHeight;
 	}
 
 	// Viewport scale and offset

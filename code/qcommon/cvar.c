@@ -1021,6 +1021,26 @@ void Cvar_List_f( void ) {
 		} else {
 			Com_Printf(" ");
 		}
+		if (var->flags & CVAR_USERINFO5) {
+			Com_Printf("5");
+		} else {
+			Com_Printf(" ");
+		}
+		if (var->flags & CVAR_USERINFO6) {
+			Com_Printf("6");
+		} else {
+			Com_Printf(" ");
+		}
+		if (var->flags & CVAR_USERINFO7) {
+			Com_Printf("7");
+		} else {
+			Com_Printf(" ");
+		}
+		if (var->flags & CVAR_USERINFO8) {
+			Com_Printf("8");
+		} else {
+			Com_Printf(" ");
+		}
 		if (var->flags & CVAR_ROM) {
 			Com_Printf("R");
 		} else {
@@ -1194,8 +1214,8 @@ char *Cvar_InfoString(int bit)
 	{
 		if(var->name && (var->flags & bit))
 		{
-			// If extra local client userinfo, remove "#" (2, 3, or 4) from the beginning of each var.
-			if ((bit & (CVAR_USERINFO2|CVAR_USERINFO3|CVAR_USERINFO4)) && isdigit(var->name[0]))
+			// If extra local client userinfo, remove the player number (2-8) from each var.
+			if ((bit & CVAR_USERINFO_EXTRA) && isdigit(var->name[0]))
 				Info_SetValueForKey (info, &var->name[1], var->string);
 			else
 				Info_SetValueForKey (info, var->name, var->string);
@@ -1223,8 +1243,8 @@ char *Cvar_InfoString_Big(int bit)
 	{
 		if(var->name && (var->flags & bit))
 		{
-			// If extra local client userinfo, remove "#" (2, 3, or 4) from the beginning of each var.
-			if ((bit & (CVAR_USERINFO2|CVAR_USERINFO3|CVAR_USERINFO4)) && isdigit(var->name[0]))
+			// If extra local client userinfo, remove the player number (2-8) from each var.
+			if ((bit & CVAR_USERINFO_EXTRA) && isdigit(var->name[0]))
 				Info_SetValueForKey_Big (info, &var->name[1], var->string);
 			else
 				Info_SetValueForKey_Big (info, var->name, var->string);

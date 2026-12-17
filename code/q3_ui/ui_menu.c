@@ -52,7 +52,11 @@ MAIN MENU
 #define ID_EXIT					17
 
 #define MAIN_BANNER_MODEL				"models/mapobjects/banner/banner5.md3"
-#define MAIN_MENU_VERTICAL_SPACING		34
+#define MAIN_MENU_VERTICAL_SPACING		30
+#define MAIN_MENU_PLAYER_Y			348
+#define MAIN_MENU_PLAYER_HEIGHT		64
+#define MAIN_MENU_PROFILE_LENGTH	16
+#define MAIN_MENU_MAX_PROFILES		(MAX_SPLITVIEW + 2)
 
 
 typedef struct {
@@ -70,6 +74,8 @@ typedef struct {
 	menutext_s		exit;
 
 	qhandle_t		bannerModel;
+	playerInfo_t	players[MAX_SPLITVIEW];
+	int				profileCursor[MAX_SPLITVIEW];
 } mainmenu_t;
 
 
@@ -155,6 +161,303 @@ void MainMenu_Cache( void ) {
 	s_main.bannerModel = trap_R_RegisterModel( MAIN_BANNER_MODEL );
 }
 
+/*
+===============
+MainMenu_UseHubLobby
+
+An empty hub is equivalent to no inherited lobby, allowing local profiles.
+===============
+*/
+static qboolean MainMenu_UseHubLobby( void ) {
+	return trap_Cvar_VariableValue( "padhub_connected" ) != 0 &&
+		trap_Cvar_VariableValue( "padhub_players" ) != 0;
+}
+
+/*
+===============
+MainMenu_MenuPlayer
+===============
+*/
+static int MainMenu_MenuPlayer( void ) {
+	int mask = MainMenu_UseHubLobby() ? (int)trap_Cvar_VariableValue( "padhub_players" ) :
+		(int)trap_Cvar_VariableValue( "cl_localClients" );
+	int menuPlayer = (int)trap_Cvar_VariableValue( "padhub_menuPlayer" );
+
+	if ( menuPlayer >= 1 && menuPlayer <= UI_MaxSplitView() && ( mask & ( 1 << ( menuPlayer - 1 ) ) ) ) {
+		return menuPlayer;
+	}
+
+	menuPlayer = (int)trap_Cvar_VariableValue( "cl_menuPlayer" );
+	if ( menuPlayer >= 1 && menuPlayer <= UI_MaxSplitView() && ( mask & ( 1 << ( menuPlayer - 1 ) ) ) ) {
+		return menuPlayer;
+	}
+	return 0;
+}
+
+/*
+===============
+MainMenu_BuildProfiles
+
+Guest is always first and Leave is always last. Existing local player names
+provide additional profiles without requiring a separate profile database.
+===============
+*/
+static int MainMenu_BuildProfiles( char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH] ) {
+	int count = 1;
+	int i, j;
+
+	Q_strncpyz( profiles[0], "Guest", MAIN_MENU_PROFILE_LENGTH );
+	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
+		char name[MAIN_MENU_PROFILE_LENGTH];
+		qboolean duplicate = qfalse;
+
+		trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName( i, "name" ), name, sizeof( name ) );
+		Q_CleanStr( name );
+		if ( !name[0] || !Q_stricmp( name, "Guest" ) || !Q_stricmp( name, "Leave" ) ) {
+			continue;
+		}
+		for ( j = 1; j < count; j++ ) {
+			if ( !Q_stricmp( profiles[j], name ) ) {
+				duplicate = qtrue;
+				break;
+			}
+		}
+		if ( !duplicate && count < MAIN_MENU_MAX_PROFILES - 1 ) {
+			Q_strncpyz( profiles[count++], name, MAIN_MENU_PROFILE_LENGTH );
+		}
+	}
+	Q_strncpyz( profiles[count++], "Leave", MAIN_MENU_PROFILE_LENGTH );
+	return count;
+}
+
+/*
+===============
+MainMenu_InitPlayers
+===============
+*/
+static void MainMenu_InitPlayers( void ) {
+	int i;
+	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
+	char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+	int profileCount = MainMenu_BuildProfiles( profiles );
+	vec3_t viewAngles = { 0, 180, 0 };
+	vec3_t moveAngles = { 0, 0, 0 };
+	char model[MAX_QPATH];
+
+	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
+		char name[MAIN_MENU_PROFILE_LENGTH];
+		int j;
+
+		trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName( i, "model" ), model, sizeof( model ) );
+		UI_PlayerInfo_SetModel( &s_main.players[i], model );
+		UI_PlayerInfo_SetInfo( &s_main.players[i], LEGS_IDLE, TORSO_STAND, viewAngles, moveAngles, WP_NONE, qfalse );
+
+		s_main.profileCursor[i] = 0;
+		if ( !MainMenu_UseHubLobby() && ( localMask & ( 1 << i ) ) ) {
+			trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName( i, "name" ), name, sizeof( name ) );
+			Q_CleanStr( name );
+			for ( j = 0; j < profileCount; j++ ) {
+				if ( !Q_stricmp( profiles[j], name ) ) {
+					s_main.profileCursor[i] = j;
+					break;
+				}
+			}
+		}
+	}
+}
+
+/*
+===============
+MainMenu_SelectProfile
+===============
+*/
+static void MainMenu_SelectProfile( int player, const char *profile ) {
+	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
+
+	if ( !Q_stricmp( profile, "Leave" ) ) {
+		localMask &= ~( 1 << player );
+		if ( (int)trap_Cvar_VariableValue( "cl_menuPlayer" ) == player + 1 ) {
+			trap_Cvar_SetValue( "cl_menuPlayer", 0 );
+		}
+		s_main.profileCursor[player] = 0;
+	} else {
+		trap_Cvar_Set( Com_LocalClientCvarName( player, "name" ), profile );
+		localMask |= 1 << player;
+		if ( !MainMenu_MenuPlayer() ) {
+			trap_Cvar_SetValue( "cl_menuPlayer", player + 1 );
+		}
+	}
+	trap_Cvar_SetValue( "cl_localClients", localMask );
+}
+
+/*
+===============
+MainMenu_ControllerKey
+===============
+*/
+static int MainMenu_ControllerKey( int key, int *button ) {
+	static const int keyStarts[MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	int i;
+
+	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
+		if ( key >= keyStarts[i] && key < keyStarts[i] + 32 ) {
+			*button = key - keyStarts[i] + 1;
+			return i;
+		}
+	}
+	return -1;
+}
+
+/*
+===============
+MainMenu_Key
+===============
+*/
+static sfxHandle_t MainMenu_Key( int key ) {
+	int button = 0;
+	int player = MainMenu_ControllerKey( key, &button );
+	int direction = 0;
+	qboolean select = qfalse;
+	qboolean start = qfalse;
+
+	if ( player < 0 ) {
+		if ( key == K_LEFTARROW ) {
+			player = 0;
+			direction = -1;
+		} else if ( key == K_RIGHTARROW ) {
+			player = 0;
+			direction = 1;
+		} else if ( key == K_KP_ENTER ) {
+			player = 0;
+			select = qtrue;
+		} else {
+			return Menu_DefaultKey( &s_main.menu, key );
+		}
+	} else {
+		if ( button == 7 || button == 8 || button == 10 ) {
+			start = qtrue;
+		} else if ( button == 1 ) {
+			select = qtrue;
+		} else if ( button == 14 || button == 20 || button == 24 || button == 28 || button == 32 ) {
+			direction = -1;
+		} else if ( button == 15 || button == 18 || button == 22 || button == 26 || button == 30 ) {
+			direction = 1;
+		} else {
+			return Menu_DefaultKey( &s_main.menu, key );
+		}
+	}
+
+	if ( start ) {
+		int hubMenuPlayer = (int)trap_Cvar_VariableValue( "padhub_menuPlayer" );
+		int mask = MainMenu_UseHubLobby() ? (int)trap_Cvar_VariableValue( "padhub_players" ) :
+			(int)trap_Cvar_VariableValue( "cl_localClients" );
+
+		if ( MainMenu_UseHubLobby() && hubMenuPlayer >= 1 && hubMenuPlayer <= UI_MaxSplitView() &&
+			( mask & ( 1 << ( hubMenuPlayer - 1 ) ) ) ) {
+			return menu_null_sound;
+		}
+		if ( !( mask & ( 1 << player ) ) ) {
+			if ( MainMenu_UseHubLobby() ) {
+				return menu_null_sound;
+			}
+			MainMenu_SelectProfile( player, "Guest" );
+		}
+		trap_Cvar_SetValue( "cl_menuPlayer", player + 1 );
+		return menu_move_sound;
+	}
+
+	// Inherited lobby names are read-only. Local slots remain editable whenever
+	// Pad-Hub is absent or has not supplied a lobby.
+	if ( MainMenu_UseHubLobby() ) {
+		return menu_null_sound;
+	}
+
+	if ( direction ) {
+		char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+		int profileCount = MainMenu_BuildProfiles( profiles );
+		s_main.profileCursor[player] = ( s_main.profileCursor[player] + direction + profileCount ) % profileCount;
+		return menu_move_sound;
+	}
+	if ( select ) {
+		char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+		int profileCount = MainMenu_BuildProfiles( profiles );
+		if ( s_main.profileCursor[player] < 0 || s_main.profileCursor[player] >= profileCount ) {
+			s_main.profileCursor[player] = 0;
+		}
+		MainMenu_SelectProfile( player, profiles[s_main.profileCursor[player]] );
+		return menu_move_sound;
+	}
+	return menu_null_sound;
+}
+
+/*
+===============
+MainMenu_DrawPlayers
+===============
+*/
+static void MainMenu_DrawPlayers( void ) {
+	int i;
+	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
+	int hubMask = (int)trap_Cvar_VariableValue( "padhub_players" );
+	int menuPlayer = MainMenu_MenuPlayer();
+	qboolean hubConnected = trap_Cvar_VariableValue( "padhub_connected" ) != 0;
+	qboolean hubLobby = MainMenu_UseHubLobby();
+	char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+	int profileCount = MainMenu_BuildProfiles( profiles );
+	static vec4_t hubConnectedColor = { 0.2f, 1.0f, 0.2f, 1.0f };
+
+	UI_DrawString( 632, 12, hubConnected ? "PAD-HUB: CONNECTED" : "PAD-HUB: NOT CONNECTED",
+		UI_RIGHT | UI_SMALLFONT | UI_DROPSHADOW, hubConnected ? hubConnectedColor : text_color_disabled );
+	if ( !menuPlayer ) {
+		UI_DrawString( 320, 96, "PRESS START TO BECOME PLAYER ONE", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
+	} else if ( hubLobby ) {
+		UI_DrawString( 320, 96, va( "PAD-HUB LOBBY - PLAYER %d HAS MENU CONTROL", menuPlayer ),
+			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
+	} else {
+		UI_DrawString( 320, 96, "D-PAD LEFT/RIGHT: PROFILE   BOTTOM BUTTON: SELECT",
+			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
+	}
+
+	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
+		qboolean present = ( hubLobby ? hubMask : localMask ) & ( 1 << i );
+		char slot[16];
+		char name[MAIN_MENU_PROFILE_LENGTH] = "OPEN";
+		float *color = present ? color_white : text_color_disabled;
+
+		if ( present ) {
+			float x = i * 80.0f + 2.0f;
+			if ( hubLobby ) {
+				trap_Cvar_VariableStringBuffer( va( "padhub_player%d", i + 1 ), name, sizeof( name ) );
+			}
+			if ( !hubLobby || !name[0] ) {
+				trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName( i, "name" ), name, sizeof( name ) );
+			}
+			if ( !name[0] ) {
+				Q_strncpyz( name, "Guest", sizeof( name ) );
+			}
+			UI_DrawPlayer( x, MAIN_MENU_PLAYER_Y, 76, MAIN_MENU_PLAYER_HEIGHT, &s_main.players[i], uis.realtime / 2 );
+			if ( menuPlayer == i + 1 ) {
+				color = color_yellow;
+			}
+		} else if ( !hubLobby ) {
+			if ( s_main.profileCursor[i] < 0 || s_main.profileCursor[i] >= profileCount ) {
+				s_main.profileCursor[i] = 0;
+			}
+			Q_strncpyz( name, profiles[s_main.profileCursor[i]], sizeof( name ) );
+		}
+
+		if ( menuPlayer == i + 1 ) {
+			Com_sprintf( slot, sizeof( slot ), "P%d MENU", i + 1 );
+		} else {
+			Com_sprintf( slot, sizeof( slot ), "P%d", i + 1 );
+		}
+		UI_DrawString( i * 80 + 40, 418, slot, UI_CENTER | UI_SMALLFONT, color );
+		UI_DrawString( i * 80 + 40, 434, name, UI_CENTER | UI_SMALLFONT, color );
+	}
+}
+
 sfxHandle_t ErrorMessage_Key(int key)
 {
 	trap_Cvar_Set( "com_errorMessage", "" );
@@ -232,14 +535,15 @@ static void Main_MenuDraw( void ) {
 	else
 	{
 		// standard menu drawing
-		Menu_Draw( &s_main.menu );		
+		Menu_Draw( &s_main.menu );
+		MainMenu_DrawPlayers();
 	}
 
 	if (uis.demoversion) {
 		UI_DrawProportionalString( 320, 372, "DEMO      FOR MATURE AUDIENCES      DEMO", UI_CENTER|UI_SMALLFONT, color );
 		UI_DrawString( 320, 400, "Quake III Arena(c) 1999-2000, Id Software, Inc.  All Rights Reserved", UI_CENTER|UI_SMALLFONT, color );
 	} else {
-		UI_DrawString( 320, 450, "Quake III Arena(c) 1999-2000, Id Software, Inc.  All Rights Reserved", UI_CENTER|UI_SMALLFONT, color );
+		UI_DrawString( 320, 464, "Quake III Arena(c) 1999-2000, Id Software, Inc.  All Rights Reserved", UI_CENTER|UI_SMALLFONT, color );
 	}
 }
 
@@ -313,12 +617,15 @@ void UI_MainMenu( void ) {
 		return;
 	}
 
+	MainMenu_InitPlayers();
+
 	s_main.menu.draw = Main_MenuDraw;
+	s_main.menu.key = MainMenu_Key;
 	s_main.menu.fullscreen = qtrue;
 	s_main.menu.wrapAround = qtrue;
 	s_main.menu.showlogo = qtrue;
 
-	y = 134;
+	y = 120;
 	s_main.singleplayer.generic.type		= MTYPE_PTEXT;
 	s_main.singleplayer.generic.flags		= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
 	s_main.singleplayer.generic.x			= 320;
