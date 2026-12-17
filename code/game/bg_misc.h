@@ -1011,6 +1011,12 @@ typedef enum {
 
 
 
+// Shared splitscreen layout, used by the match lobby and cgame.
+void	BG_CalcPlayerDisplay( int numPlayers, int numDisplays, int viewport,
+		int *displayNum, int *displayViewport, int *displayPlayers );
+void	BG_CalcViewportLayout( int numViewports, int viewport, qboolean vertical,
+		float *x, float *y, float *width, float *height );
+
 void	BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result );
 void	BG_EvaluateTrajectoryDelta( const trajectory_t *tr, int atTime, vec3_t result );
 

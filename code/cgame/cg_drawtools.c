@@ -90,40 +90,43 @@ Adjusted for resolution and screen aspect ratio
 */
 void CG_AdjustFrom640( float *x, float *y, float *w, float *h ) {
 	int viewXBias = 0;
+	int displayX = 0, displayY = 0;
+	int viewX = 0, viewY = 0, viewWidth = 0, viewHeight = 0;
 
-	if (cg.numViewports != 1 && cg.snap) {
-		qboolean right = qfalse;
-		qboolean down = qfalse;
+	CG_GetViewportPlacement( cg.viewport, &viewX, &viewY, &viewWidth, &viewHeight );
+	displayX = viewX;
+	displayY = viewY;
 
-		if (cg.numViewports == 2) {
-			if (cg.viewport == 1) {
-				down = qtrue;
+	if ( cg.numViewports > 1 ) {
+		int displayNum, displayViewport, displayPlayers;
+		int numDisplays = CG_GetViewportDisplayInfo( cg.viewport,
+			&displayNum, &displayViewport, &displayPlayers );
+		int baseX = 0, baseY = 0, baseWidth = cgs.glconfig.vidWidth, baseHeight = cgs.glconfig.vidHeight;
+		(void)displayViewport;
+		(void)displayPlayers;
+
+		if ( numDisplays > 1 ) {
+			baseX = trap_Cvar_VariableIntegerValue( va( "sys_displayX%d", displayNum + 1 ) );
+			baseY = trap_Cvar_VariableIntegerValue( va( "sys_displayY%d", displayNum + 1 ) );
+			baseWidth = trap_Cvar_VariableIntegerValue( va( "sys_displayWidth%d", displayNum + 1 ) );
+			baseHeight = trap_Cvar_VariableIntegerValue( va( "sys_displayHeight%d", displayNum + 1 ) );
+			if ( baseWidth <= 0 || baseHeight <= 0 ) {
+				baseX = cgs.glconfig.vidWidth * displayNum / numDisplays;
+				baseY = 0;
+				baseWidth = cgs.glconfig.vidWidth / numDisplays;
+				baseHeight = cgs.glconfig.vidHeight;
 			}
 		}
-		else if (cg.numViewports == 3 && cg.viewport == 2) {
-			down = qtrue;
-		}
-		else if (cg.numViewports >= 4 && cg.numViewports <= 8) {
-			int columns = (cg.numViewports == 4) ? 2 : ((cg.numViewports <= 6) ? 3 : 4);
-			int column = cg.viewport % columns;
-			int row = cg.viewport / columns;
 
+		displayX = baseX;
+		displayY = baseY;
+
+		if ( viewWidth > 0 && viewHeight > 0 ) {
+			float column = ( viewX - baseX ) / (float)viewWidth;
+			float row = ( viewY - baseY ) / (float)viewHeight;
 			viewXBias = 2 * column;
 			*x += SCREEN_WIDTH * column;
 			*y += SCREEN_HEIGHT * row;
-		}
-
-		if (cg.viewport != 0 && (cg.numViewports == 2 || cg.numViewports == 3) && cg_splitviewVertical.integer) {
-			right = !right;
-			down = !down;
-		}
-
-		if (right) {
-			viewXBias = 2;
-			*x += SCREEN_WIDTH;
-		}
-		if (down) {
-			*y += SCREEN_HEIGHT;
 		}
 	}
 
@@ -147,6 +150,9 @@ void CG_AdjustFrom640( float *x, float *y, float *w, float *h ) {
 		*x += cgs.screenXBias*(viewXBias);
 	}
 
+	// SDL's spanning window places each display at its own pixel origin.
+	*x += displayX;
+
 	if (cg_verticalPlacement == PLACE_STRETCH) {
 		*y *= cgs.screenYScaleStretch;
 		*h *= cgs.screenYScaleStretch;
@@ -160,6 +166,8 @@ void CG_AdjustFrom640( float *x, float *y, float *w, float *h ) {
 			*y += cgs.screenYBias*2;
 		}
 	}
+
+	*y += displayY;
 }
 
 /*

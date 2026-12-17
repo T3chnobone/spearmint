@@ -651,6 +651,7 @@ SERVER OPTIONS MENU *****
 #define ID_GO					22
 #define ID_BACK					23
 #define ID_PLAYER_TYPE			24 // Goes up to ID_PLAYER_TYPE+PLAYER_SLOTS
+#define ID_NUM_DISPLAYS			40
 
 #define PLAYER_SLOTS			12
 
@@ -672,6 +673,8 @@ typedef struct {
 	menufield_s			hostname;
 	menuradiobutton_s	pure;
 	menulist_s			botSkill;
+	menulist_s			numDisplays;
+	menubitmap_s		displayLayout;
 
 	menutext_s			player0;
 	menulist_s			playerType[PLAYER_SLOTS];
@@ -694,6 +697,8 @@ typedef struct {
 } serveroptions_t;
 
 static serveroptions_t s_serveroptions;
+static char displayCountStrings[MAX_SPLITVIEW][2];
+static const char *displayCountList[MAX_SPLITVIEW + 1];
 
 #define PT_BOT 0
 #define PT_CLOSED 1
@@ -729,6 +734,135 @@ static const char *botSkill_list[] = {
 	"Nightmare!",
 	NULL
 };
+
+static qboolean ServerOptions_MultiDisplay( void ) {
+	return trap_Cvar_VariableIntegerValue( "sys_numDisplays" ) > 1;
+}
+
+static int ServerOptions_SelectedDisplays( void ) {
+	int detected = Com_Clamp( 1, MAX_SPLITVIEW,
+		trap_Cvar_VariableIntegerValue( "sys_numDisplays" ) );
+	return Com_Clamp( 1, detected, s_serveroptions.numDisplays.curvalue + 1 );
+}
+
+static void ServerOptions_InitDisplayList( void ) {
+	int detected = Com_Clamp( 1, MAX_SPLITVIEW,
+		trap_Cvar_VariableIntegerValue( "sys_numDisplays" ) );
+	int active = trap_Cvar_VariableIntegerValue( "sys_activeDisplays" );
+	int n;
+
+	if ( active < 1 ) {
+		active = trap_Cvar_VariableIntegerValue( "cl_numDisplays" );
+	}
+	active = Com_Clamp( 1, detected, active );
+
+	for ( n = 0; n < detected; n++ ) {
+		displayCountStrings[n][0] = '1' + n;
+		displayCountStrings[n][1] = '\0';
+		displayCountList[n] = displayCountStrings[n];
+	}
+	displayCountList[detected] = NULL;
+
+	s_serveroptions.numDisplays.itemnames = displayCountList;
+	s_serveroptions.numDisplays.curvalue = active - 1;
+}
+
+static void ServerOptions_SetDisplayItems( void ) {
+	qboolean multi = ServerOptions_MultiDisplay();
+	int flags = multi ? ( QMF_HIDDEN | QMF_INACTIVE ) : 0;
+	int n;
+
+	s_serveroptions.botSkill.generic.flags |= flags;
+	s_serveroptions.player0.generic.flags |= flags;
+	for ( n = 0; n < PLAYER_SLOTS; n++ ) {
+		s_serveroptions.playerType[n].generic.flags |= flags;
+		s_serveroptions.playerName[n].generic.flags |= flags;
+		s_serveroptions.playerTeam[n].generic.flags |= flags;
+	}
+
+	if ( multi ) {
+		s_serveroptions.numDisplays.generic.flags &= ~QMF_HIDDEN;
+		s_serveroptions.displayLayout.generic.flags &= ~QMF_HIDDEN;
+	} else {
+		s_serveroptions.numDisplays.generic.flags |= QMF_HIDDEN;
+		s_serveroptions.displayLayout.generic.flags |= QMF_HIDDEN;
+	}
+}
+
+static void ServerOptions_DisplayLayoutDraw( void *self ) {
+	int playerNumbers[MAX_SPLITVIEW];
+	int numPlayers = 0;
+	int numDisplays = ServerOptions_SelectedDisplays();
+	int columns = numDisplays == 1 ? 1 : 2;
+	int rows = ( numDisplays + columns - 1 ) / columns;
+	int areaWidth = 256;
+	int areaHeight = 326;
+	int gap = 8;
+	int labelHeight = 16;
+	int sizeWidth = ( areaWidth - ( columns - 1 ) * gap ) / columns;
+	int sizeHeight = ( areaHeight - ( rows - 1 ) * gap ) / rows - labelHeight;
+	int size = sizeWidth < sizeHeight ? sizeWidth : sizeHeight;
+	int firstPlayer = 0;
+	int display;
+	int n;
+	(void)self;
+
+	for ( n = 0; n < UI_MaxSplitView(); n++ ) {
+		if ( s_serveroptions.playerType[n].curvalue == PT_HUMAN ) {
+			playerNumbers[numPlayers++] = n + 1;
+		}
+	}
+	if ( !numPlayers ) {
+		playerNumbers[numPlayers++] = 1;
+	}
+
+	UI_DrawString( 32, 54, "PLAYER DISPLAY LAYOUT", UI_LEFT | UI_SMALLFONT, colorWhite );
+
+	for ( display = 0; display < numDisplays; display++ ) {
+		int column = display % columns;
+		int row = display / columns;
+		int x = 32 + column * ( size + gap );
+		int y = 78 + row * ( size + labelHeight + gap );
+		int squareY = y + labelHeight;
+		int playersHere = numPlayers / numDisplays + ( display < numPlayers % numDisplays ? 1 : 0 );
+		int player;
+
+		UI_DrawString( x, y, va( "DISPLAY %d", display + 1 ), UI_LEFT | UI_SMALLFONT, color_orange );
+		UI_FillRect( x, squareY, size, size, colorBlack );
+		UI_DrawRect( x, squareY, size, size, colorWhite );
+
+		if ( !playersHere ) {
+			UI_DrawString( x + size / 2, squareY + ( size - SMALLCHAR_HEIGHT ) / 2,
+				"EMPTY", UI_CENTER | UI_SMALLFONT, text_color_disabled );
+			continue;
+		}
+
+		for ( player = 0; player < playersHere; player++ ) {
+			float layoutX, layoutY, layoutWidth, layoutHeight;
+			int playerX, playerY, playerWidth, playerHeight;
+			int textHeight = size >= 80 ? BIGCHAR_HEIGHT : SMALLCHAR_HEIGHT;
+			int textStyle = size >= 80 ? UI_BIGFONT : UI_SMALLFONT;
+
+			BG_CalcViewportLayout( playersHere, player,
+				trap_Cvar_VariableIntegerValue( "cg_splitviewVertical" ),
+				&layoutX, &layoutY, &layoutWidth, &layoutHeight );
+			playerX = x + layoutX * size;
+			playerY = squareY + layoutY * size;
+			playerWidth = layoutWidth * size;
+			playerHeight = layoutHeight * size;
+
+			if ( ( display + player ) & 1 ) {
+				UI_FillRect( playerX, playerY, playerWidth, playerHeight, listbar_color );
+			}
+			UI_DrawRect( playerX, playerY, playerWidth, playerHeight, colorWhite );
+			UI_DrawString( playerX + playerWidth / 2,
+				playerY + ( playerHeight - textHeight ) / 2,
+				va( "P%d", playerNumbers[firstPlayer + player] ),
+				UI_CENTER | textStyle, color_orange );
+		}
+		firstPlayer += playersHere;
+	}
+}
 
 
 /*
@@ -797,6 +931,8 @@ static void ServerOptions_Start( void ) {
 	int		pure;
 	int		skill;
 	int		n;
+	int		numDisplays;
+	int		activeDisplays;
 	char	buf[64];
 	const char *info;
 
@@ -823,6 +959,14 @@ static void ServerOptions_Start( void ) {
 
 	// Set the number of local clients
 	trap_Cvar_SetValue( "cl_localClients", localClients );
+
+	// Apply the selected monitor span before cgame creates its viewports.
+	numDisplays = ServerOptions_MultiDisplay() ? ServerOptions_SelectedDisplays() : 1;
+	activeDisplays = trap_Cvar_VariableIntegerValue( "sys_activeDisplays" );
+	trap_Cvar_SetValue( "cl_numDisplays", numDisplays );
+	if ( activeDisplays != numDisplays ) {
+		trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart\n" );
+	}
 
 	switch( s_serveroptions.gametype ) {
 	case GT_FFA:
@@ -1137,6 +1281,9 @@ ServerOptions_StatusBar
 */
 static void ServerOptions_StatusBar( void* ptr ) {
 	switch( ((menucommon_s*)ptr)->id ) {
+	case ID_NUM_DISPLAYS:
+		UI_DrawString( 320, 440, "PLAYERS ARE ASSIGNED IN LOBBY ORDER", UI_CENTER|UI_SMALLFONT, colorWhite );
+		break;
 	default:
 		UI_DrawString( 320, 440, "0 = NO LIMIT", UI_CENTER|UI_SMALLFONT, colorWhite );
 		break;
@@ -1442,6 +1589,23 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	s_serveroptions.picframe.height  			= 320;
 	s_serveroptions.picframe.focuspic			= GAMESERVER_SELECT;
 
+	s_serveroptions.numDisplays.generic.type		= MTYPE_SPINCONTROL;
+	s_serveroptions.numDisplays.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT | QMF_HIDDEN;
+	s_serveroptions.numDisplays.generic.id			= ID_NUM_DISPLAYS;
+	s_serveroptions.numDisplays.generic.x			= OPTIONS_X;
+	s_serveroptions.numDisplays.generic.y			= 246;
+	s_serveroptions.numDisplays.generic.name		= "Number of Displays:";
+	s_serveroptions.numDisplays.generic.statusbar	= ServerOptions_StatusBar;
+	ServerOptions_InitDisplayList();
+
+	s_serveroptions.displayLayout.generic.type		= MTYPE_BITMAP;
+	s_serveroptions.displayLayout.generic.flags		= QMF_LEFT_JUSTIFY | QMF_INACTIVE | QMF_HIDDEN;
+	s_serveroptions.displayLayout.generic.x			= 32;
+	s_serveroptions.displayLayout.generic.y			= 54;
+	s_serveroptions.displayLayout.width				= 256;
+	s_serveroptions.displayLayout.height			= 360;
+	s_serveroptions.displayLayout.generic.ownerdraw	= ServerOptions_DisplayLayoutDraw;
+
 	y = 272;
 	if( s_serveroptions.gametype <= GT_TEAM ) {
 		s_serveroptions.fraglimit.generic.type       = MTYPE_FIELD;
@@ -1617,6 +1781,8 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.mappic );
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.picframe );
+	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.displayLayout );
+	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.numDisplays );
 
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.botSkill );
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.player0 );
@@ -1652,6 +1818,7 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.go );
 	
 	ServerOptions_SetMenuItems();
+	ServerOptions_SetDisplayItems();
 }
 
 /*

@@ -2112,6 +2112,7 @@ static void CG_DrawCrosshair(void)
 	float		f;
 	float		x, y;
 	int			ca;
+	int			displayNum, displayViewport, displayPlayers;
 
 	if ( !cg_drawCrosshair.integer ) {
 		return;
@@ -2137,7 +2138,10 @@ static void CG_DrawCrosshair(void)
 		trap_R_SetColor( NULL );
 	}
 
-	if (cg.numViewports > 1) {
+	CG_GetViewportDisplayInfo( cg.viewport, &displayNum, &displayViewport, &displayPlayers );
+	(void)displayNum;
+	(void)displayViewport;
+	if (displayPlayers > 1) {
 		// In splitscreen make crosshair normal [non-splitscreen] size, so it is easier to see.
 		w = h = cg_crosshairSize.value * 2.0f;
 	} else {

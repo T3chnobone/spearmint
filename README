@@ -13,6 +13,7 @@ for further development of standalone games.
 Some of the major Spearmint features currently implemented are:
 
   * Eight player splitscreen, with support for connecting to network servers
+  * Optional multi-display splitscreen with per-monitor match lobby diagrams
   * Optional Pad-Hub lobby/profile integration and main menu player display
   * Improvements not compatible with quake3 1.32b
   * Better Virtual Machine (QVM/DLL/SO/DYLIB) API handling
@@ -151,6 +152,16 @@ New cvars
   cl_padhubPort                     - Pad-Hub TCP port on localhost (default 27935)
   cl_padhubAutoPlayers              - Apply Pad-Hub lobby player numbers (default 1)
   cl_padhubAutoProfiles             - Apply Pad-Hub profile/person names (default 1)
+  cl_numDisplays                    - Displays used by local splitscreen (default 1)
+  sys_numDisplays                   - Read-only number of detected displays
+  sys_activeDisplays                - Read-only display count used by the current window
+
+  When more than one display is detected, the multiplayer match options replace
+  the player-slot editor with per-display diagrams and a Number of Displays
+  selector. Players are assigned in main-menu lobby order. Starting the match
+  applies the selection with a video restart. SDL 1.2 uses one borderless window
+  spanning the selected monitors. Monitor detection is available on Windows and
+  X11/Xinerama; other platforms use the existing single-display behaviour.
 
   Without an inherited Pad-Hub lobby, press Start on a controller to claim main
   menu control. Each player's d-pad selects a profile and the bottom face button

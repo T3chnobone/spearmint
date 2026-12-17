@@ -182,6 +182,75 @@ static void CG_AddTestModel (void) {
 
 /*
 =================
+CG_GetViewportDisplayInfo
+=================
+*/
+int CG_GetViewportDisplayInfo( int viewport, int *displayNum, int *displayViewport, int *displayPlayers ) {
+	int detectedDisplays = trap_Cvar_VariableIntegerValue( "sys_numDisplays" );
+	int numDisplays = trap_Cvar_VariableIntegerValue( "cl_numDisplays" );
+
+	if ( detectedDisplays < 2 || numDisplays < 2 ) {
+		numDisplays = 1;
+	} else {
+		numDisplays = Com_Clamp( 2, detectedDisplays, numDisplays );
+		numDisplays = Com_Clamp( 2, MAX_SPLITVIEW, numDisplays );
+	}
+
+	BG_CalcPlayerDisplay( cg.numViewports, numDisplays, viewport,
+		displayNum, displayViewport, displayPlayers );
+	return numDisplays;
+}
+
+/*
+=================
+CG_GetViewportPlacement
+
+Return the pixel rectangle for a local viewport. With multiple displays,
+SDL's single window spans their bounding rectangle and each display forms
+an independent splitscreen region.
+=================
+*/
+void CG_GetViewportPlacement( int viewport, int *x, int *y, int *width, int *height ) {
+	int numDisplays;
+	int displayNum;
+	int displayViewport;
+	int displayPlayers;
+	int displayX = 0;
+	int displayY = 0;
+	int displayWidth = cgs.glconfig.vidWidth;
+	int displayHeight = cgs.glconfig.vidHeight;
+	float layoutX, layoutY, layoutWidth, layoutHeight;
+
+	numDisplays = CG_GetViewportDisplayInfo( viewport,
+		&displayNum, &displayViewport, &displayPlayers );
+
+	if ( numDisplays > 1 ) {
+		displayX = trap_Cvar_VariableIntegerValue( va( "sys_displayX%d", displayNum + 1 ) );
+		displayY = trap_Cvar_VariableIntegerValue( va( "sys_displayY%d", displayNum + 1 ) );
+		displayWidth = trap_Cvar_VariableIntegerValue( va( "sys_displayWidth%d", displayNum + 1 ) );
+		displayHeight = trap_Cvar_VariableIntegerValue( va( "sys_displayHeight%d", displayNum + 1 ) );
+
+		// A horizontal fallback keeps the layout usable if monitor geometry
+		// cannot be queried on the current platform.
+		if ( displayWidth <= 0 || displayHeight <= 0 ) {
+			displayX = cgs.glconfig.vidWidth * displayNum / numDisplays;
+			displayY = 0;
+			displayWidth = cgs.glconfig.vidWidth / numDisplays;
+			displayHeight = cgs.glconfig.vidHeight;
+		}
+	}
+
+	BG_CalcViewportLayout( displayPlayers, displayViewport,
+		cg_splitviewVertical.integer, &layoutX, &layoutY, &layoutWidth, &layoutHeight );
+
+	*x = displayX + layoutX * displayWidth;
+	*y = displayY + layoutY * displayHeight;
+	*width = layoutWidth * displayWidth;
+	*height = layoutHeight * displayHeight;
+}
+
+/*
+=================
 CG_CalcVrect
 
 Sets the coordinates of the viewport and rendered window
@@ -189,63 +258,16 @@ Sets the coordinates of the viewport and rendered window
 */
 static void CG_CalcVrect (void) {
 	int		size;
+	int		intViewX, intViewY, intViewWidth, intViewHeight;
 	float		viewWidth, viewHeight;
 	float		viewX, viewY;
 
-	// Viewport size
-	viewX = viewY = 0;
-	viewWidth = cgs.glconfig.vidWidth;
-	viewHeight = cgs.glconfig.vidHeight;
-
-	// Splitscreen viewports
-	if (cg.numViewports == 2) {
-		if (cg_splitviewVertical.integer) {
-			viewWidth *= 0.5f;
-
-			if (cg.viewport == 1) {
-				viewX += viewWidth;
-			}
-		} else {
-			viewHeight *= 0.5f;
-
-			if (cg.viewport == 1) {
-				viewY += viewHeight;
-			}
-		}
-	} else if (cg.numViewports == 3) {
-		if (cg_splitviewVertical.integer) {
-			if (cg.viewport == 2) {
-				viewWidth *= 0.5f;
-				viewX += viewWidth;
-			} else {
-				viewWidth *= 0.5f;
-				viewHeight *= 0.5f;
-
-				if (cg.viewport == 1) {
-					viewY += viewHeight;
-				}
-			}
-		} else {
-			if (cg.viewport == 2) {
-				viewHeight *= 0.5f;
-				viewY += viewHeight;
-			} else {
-				viewWidth *= 0.5f;
-				viewHeight *= 0.5f;
-
-				if (cg.viewport == 1) {
-					viewX += viewWidth;
-				}
-			}
-		}
-	} else if (cg.numViewports >= 4 && cg.numViewports <= 8) {
-		int columns = (cg.numViewports == 4) ? 2 : ((cg.numViewports <= 6) ? 3 : 4);
-
-		viewWidth /= columns;
-		viewHeight *= 0.5f;
-		viewX += (cg.viewport % columns) * viewWidth;
-		viewY += (cg.viewport / columns) * viewHeight;
-	}
+	CG_GetViewportPlacement( cg.viewport, &intViewX, &intViewY,
+		&intViewWidth, &intViewHeight );
+	viewX = intViewX;
+	viewY = intViewY;
+	viewWidth = intViewWidth;
+	viewHeight = intViewHeight;
 
 	// Viewport scale and offset
 	cgs.screenXScaleStretch = viewWidth * (1.0/640.0);
@@ -595,6 +617,10 @@ static int CG_CalcFov( void ) {
 	float	fov_x, fov_y;
 	float	zoomFov;
 	float	f;
+	int		displayNum, displayViewport, displayPlayers;
+
+	CG_GetViewportDisplayInfo( cg.viewport, &displayNum, &displayViewport, &displayPlayers );
+	(void)displayNum;
 
 	if ( cg.cur_lc->predictedPlayerState.pm_type == PM_INTERMISSION ) {
 		// if in intermission, use a fixed value
@@ -638,8 +664,8 @@ static int CG_CalcFov( void ) {
 		}
 	}
 
-	// Do FOV Correction for some viewports
-	if ((cg.numViewports == 2) || (cg.numViewports == 3 && cg.viewport == 2)) {
+	// Do FOV Correction for viewports split within the same display.
+	if ((displayPlayers == 2) || (displayPlayers == 3 && displayViewport == 2)) {
 		if (cg_splitviewVertical.integer == 1) {
 			// Tall/narrow view
 			fov_x *= 0.6f; // 0.5 would be correct, but fov gets real small.

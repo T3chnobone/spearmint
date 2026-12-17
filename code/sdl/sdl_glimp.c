@@ -47,6 +47,12 @@ Suite 120, Rockville, Maryland 20850 USA.
 #include <stdlib.h>
 #include <math.h>
 
+#if defined(WIN32) || defined(_WIN32)
+#include <windows.h>
+#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#include <dlfcn.h>
+#endif
+
 #include "../renderer/tr_local.h"
 #include "../sys/sys_local.h"
 #include "sdl_icon.h"
@@ -77,10 +83,223 @@ typedef enum
 
 static SDL_Surface *screen = NULL;
 static const SDL_VideoInfo *videoInfo = NULL;
+cvar_t *r_centerWindow;
+
+typedef struct {
+	int x;
+	int y;
+	int width;
+	int height;
+} glDisplayRect_t;
+
+static glDisplayRect_t displayRects[MAX_SPLITVIEW];
+static int displayCount = 1;
+static int activeDisplays = 1;
+static int displaySpanX = 0;
+static int displaySpanY = 0;
+static int displaySpanWidth = 0;
+static int displaySpanHeight = 0;
+
+static int GLimp_CompareDisplays( const void *a, const void *b ) {
+	const glDisplayRect_t *displayA = (const glDisplayRect_t *)a;
+	const glDisplayRect_t *displayB = (const glDisplayRect_t *)b;
+
+	if ( displayA->x != displayB->x ) {
+		return displayA->x - displayB->x;
+	}
+	return displayA->y - displayB->y;
+}
+
+#if defined(WIN32) || defined(_WIN32)
+static BOOL CALLBACK GLimp_MonitorEnumProc( HMONITOR monitor, HDC dc, LPRECT rect, LPARAM data ) {
+	(void)dc;
+	(void)data;
+
+	if ( displayCount < MAX_SPLITVIEW ) {
+		displayRects[displayCount].x = rect->left;
+		displayRects[displayCount].y = rect->top;
+		displayRects[displayCount].width = rect->right - rect->left;
+		displayRects[displayCount].height = rect->bottom - rect->top;
+		displayCount++;
+	}
+	(void)monitor;
+	return TRUE;
+}
+#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+typedef struct _XDisplay GLDisplay;
+typedef struct {
+	int screen_number;
+	short x_org;
+	short y_org;
+	short width;
+	short height;
+} GLXineramaScreenInfo;
+
+static qboolean GLimp_DetectXineramaDisplays( void ) {
+	void *x11Lib = NULL;
+	void *xineramaLib = NULL;
+	GLDisplay *display = NULL;
+	GLXineramaScreenInfo *screens = NULL;
+	GLDisplay *(*XOpenDisplay)( const char * ) = NULL;
+	int (*XCloseDisplay)( GLDisplay * ) = NULL;
+	int (*XFree)( void * ) = NULL;
+	GLXineramaScreenInfo *(*XineramaQueryScreens)( GLDisplay *, int * ) = NULL;
+	int count = 0;
+	int i;
+	qboolean success = qfalse;
+
+	x11Lib = dlopen( "libX11.so.6", RTLD_LAZY );
+	xineramaLib = dlopen( "libXinerama.so.1", RTLD_LAZY );
+	if ( !x11Lib || !xineramaLib ) {
+		goto done;
+	}
+
+	*(void **)( &XOpenDisplay ) = dlsym( x11Lib, "XOpenDisplay" );
+	*(void **)( &XCloseDisplay ) = dlsym( x11Lib, "XCloseDisplay" );
+	*(void **)( &XFree ) = dlsym( x11Lib, "XFree" );
+	*(void **)( &XineramaQueryScreens ) = dlsym( xineramaLib, "XineramaQueryScreens" );
+	if ( !XOpenDisplay || !XCloseDisplay || !XFree || !XineramaQueryScreens ) {
+		goto done;
+	}
+
+	display = XOpenDisplay( NULL );
+	if ( !display ) {
+		goto done;
+	}
+
+	screens = XineramaQueryScreens( display, &count );
+	if ( !screens || count <= 0 ) {
+		goto done;
+	}
+
+	for ( i = 0; i < count && displayCount < MAX_SPLITVIEW; i++ ) {
+		if ( screens[i].width <= 0 || screens[i].height <= 0 ) {
+			continue;
+		}
+		displayRects[displayCount].x = screens[i].x_org;
+		displayRects[displayCount].y = screens[i].y_org;
+		displayRects[displayCount].width = screens[i].width;
+		displayRects[displayCount].height = screens[i].height;
+		displayCount++;
+	}
+	success = displayCount > 0;
+
+done:
+	if ( screens && XFree ) {
+		XFree( screens );
+	}
+	if ( display && XCloseDisplay ) {
+		XCloseDisplay( display );
+	}
+	if ( xineramaLib ) {
+		dlclose( xineramaLib );
+	}
+	if ( x11Lib ) {
+		dlclose( x11Lib );
+	}
+	return success;
+}
+#endif
+
+static void GLimp_DetectDisplays( void ) {
+	int i;
+
+	displayCount = 0;
+#if defined(WIN32) || defined(_WIN32)
+	EnumDisplayMonitors( NULL, NULL, GLimp_MonitorEnumProc, 0 );
+#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+	GLimp_DetectXineramaDisplays();
+#endif
+
+	if ( displayCount <= 0 ) {
+		displayCount = 1;
+		displayRects[0].x = 0;
+		displayRects[0].y = 0;
+		displayRects[0].width = videoInfo && videoInfo->current_w > 0 ? videoInfo->current_w : 640;
+		displayRects[0].height = videoInfo && videoInfo->current_h > 0 ? videoInfo->current_h : 480;
+	}
+
+	qsort( displayRects, displayCount, sizeof( displayRects[0] ), GLimp_CompareDisplays );
+
+	ri.Cvar_Set( "sys_numDisplays", va( "%d", displayCount ) );
+	for ( i = 0; i < displayCount; i++ ) {
+		ri.Printf( PRINT_ALL, "Display %d: %dx%d at %d,%d\n", i + 1,
+			displayRects[i].width, displayRects[i].height,
+			displayRects[i].x, displayRects[i].y );
+	}
+}
+
+static void GLimp_SelectDisplays( void ) {
+	int requested;
+	int i;
+	char name[64];
+
+	requested = ri.Cvar_VariableIntegerValue( "cl_numDisplays" );
+	if ( requested < 1 ) {
+		requested = 1;
+	}
+	if ( requested > displayCount ) {
+		requested = displayCount;
+	}
+	activeDisplays = requested;
+	ri.Cvar_Set( "cl_numDisplays", va( "%d", activeDisplays ) );
+	ri.Cvar_Set( "sys_activeDisplays", va( "%d", activeDisplays ) );
+
+	displaySpanX = displayRects[0].x;
+	displaySpanY = displayRects[0].y;
+	displaySpanWidth = displayRects[0].width;
+	displaySpanHeight = displayRects[0].height;
+
+	for ( i = 1; i < activeDisplays; i++ ) {
+		int right = displaySpanX + displaySpanWidth;
+		int bottom = displaySpanY + displaySpanHeight;
+		int displayRight = displayRects[i].x + displayRects[i].width;
+		int displayBottom = displayRects[i].y + displayRects[i].height;
+
+		if ( displayRects[i].x < displaySpanX ) {
+			displaySpanX = displayRects[i].x;
+		}
+		if ( displayRects[i].y < displaySpanY ) {
+			displaySpanY = displayRects[i].y;
+		}
+		if ( displayRight > right ) {
+			right = displayRight;
+		}
+		if ( displayBottom > bottom ) {
+			bottom = displayBottom;
+		}
+		displaySpanWidth = right - displaySpanX;
+		displaySpanHeight = bottom - displaySpanY;
+	}
+
+	for ( i = 0; i < displayCount; i++ ) {
+		Com_sprintf( name, sizeof( name ), "sys_displayX%d", i + 1 );
+		ri.Cvar_Get( name, "0", CVAR_ROM );
+		ri.Cvar_Set( name, va( "%d", displayRects[i].x - displaySpanX ) );
+		Com_sprintf( name, sizeof( name ), "sys_displayY%d", i + 1 );
+		ri.Cvar_Get( name, "0", CVAR_ROM );
+		ri.Cvar_Set( name, va( "%d", displayRects[i].y - displaySpanY ) );
+		Com_sprintf( name, sizeof( name ), "sys_displayWidth%d", i + 1 );
+		ri.Cvar_Get( name, "0", CVAR_ROM );
+		ri.Cvar_Set( name, va( "%d", displayRects[i].width ) );
+		Com_sprintf( name, sizeof( name ), "sys_displayHeight%d", i + 1 );
+		ri.Cvar_Get( name, "0", CVAR_ROM );
+		ri.Cvar_Set( name, va( "%d", displayRects[i].height ) );
+	}
+
+	if ( activeDisplays > 1 ) {
+		ri.Sys_SetEnv( "SDL_VIDEO_CENTERED", "" );
+		ri.Sys_SetEnv( "SDL_VIDEO_WINDOW_POS", va( "%d,%d", displaySpanX, displaySpanY ) );
+		ri.Printf( PRINT_ALL, "Spanning %d displays: %dx%d at %d,%d\n",
+			activeDisplays, displaySpanWidth, displaySpanHeight, displaySpanX, displaySpanY );
+	} else {
+		ri.Sys_SetEnv( "SDL_VIDEO_WINDOW_POS", "" );
+		ri.Sys_SetEnv( "SDL_VIDEO_CENTERED", r_centerWindow->integer ? "1" : "" );
+	}
+}
 
 cvar_t *r_allowSoftwareGL; // Don't abort out if a hardware visual can't be obtained
 cvar_t *r_allowResize; // make window resizable
-cvar_t *r_centerWindow;
 cvar_t *r_sdlDriver;
 
 void (APIENTRYP qglActiveTextureARB) (GLenum texture);
@@ -262,6 +481,9 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder)
 		}
 	}
 
+	GLimp_DetectDisplays();
+	GLimp_SelectDisplays();
+
 	ri.Printf (PRINT_ALL, "...setting mode %d:", mode );
 
 	if (mode == -2)
@@ -287,9 +509,22 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder)
 		ri.Printf( PRINT_ALL, " invalid mode\n" );
 		return RSERR_INVALID_MODE;
 	}
+
+	if ( activeDisplays > 1 )
+	{
+		glConfig.vidWidth = displaySpanWidth;
+		glConfig.vidHeight = displaySpanHeight;
+		glConfig.windowAspect = (float)glConfig.vidWidth / (float)glConfig.vidHeight;
+	}
 	ri.Printf( PRINT_ALL, " %d %d\n", glConfig.vidWidth, glConfig.vidHeight);
 
-	if (fullscreen)
+	if ( activeDisplays > 1 )
+	{
+		// SDL 1.2 has one window; a borderless window spans the selected displays.
+		flags |= SDL_NOFRAME;
+		glConfig.isFullscreen = qfalse;
+	}
+	else if (fullscreen)
 	{
 		flags |= SDL_FULLSCREEN;
 		glConfig.isFullscreen = qtrue;
@@ -717,6 +952,9 @@ void GLimp_Init( void )
 	r_sdlDriver = ri.Cvar_Get( "r_sdlDriver", "", CVAR_ROM );
 	r_allowResize = ri.Cvar_Get( "r_allowResize", "0", CVAR_ARCHIVE );
 	r_centerWindow = ri.Cvar_Get( "r_centerWindow", "0", CVAR_ARCHIVE );
+	ri.Cvar_Get( "cl_numDisplays", "1", CVAR_ARCHIVE );
+	ri.Cvar_Get( "sys_numDisplays", "1", CVAR_ROM );
+	ri.Cvar_Get( "sys_activeDisplays", "1", CVAR_ROM );
 
 	if( ri.Cvar_VariableIntegerValue( "com_abnormalExit" ) )
 	{
@@ -736,6 +974,11 @@ void GLimp_Init( void )
 	// Create the window and set up the context
 	if(GLimp_StartDriverAndSetMode(r_mode->integer, r_fullscreen->integer, r_noborder->integer))
 		goto success;
+
+	if ( activeDisplays > 1 ) {
+		ri.Printf( PRINT_WARNING, "Multi-display mode failed, falling back to one display\n" );
+		ri.Cvar_Set( "cl_numDisplays", "1" );
+	}
 
 	// Try again, this time in a platform specific "safe mode"
 	ri.Sys_GLimpSafeInit( );

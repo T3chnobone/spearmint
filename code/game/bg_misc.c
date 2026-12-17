@@ -33,6 +33,105 @@ Suite 120, Rockville, Maryland 20850 USA.
 #include "../qcommon/q_shared.h"
 #include "bg_misc.h"
 
+/*
+=================
+BG_CalcPlayerDisplay
+
+Assign consecutive local players to balanced display groups. The first
+numPlayers % numDisplays displays receive one extra player.
+=================
+*/
+void BG_CalcPlayerDisplay( int numPlayers, int numDisplays, int viewport,
+		int *displayNum, int *displayViewport, int *displayPlayers ) {
+	int display;
+	int firstViewport;
+	int basePlayers;
+	int extraPlayers;
+
+	numPlayers = Com_Clamp( 1, MAX_SPLITVIEW, numPlayers );
+	numDisplays = Com_Clamp( 1, MAX_SPLITVIEW, numDisplays );
+	viewport = Com_Clamp( 0, numPlayers - 1, viewport );
+
+	basePlayers = numPlayers / numDisplays;
+	extraPlayers = numPlayers % numDisplays;
+	firstViewport = 0;
+
+	for ( display = 0; display < numDisplays; display++ ) {
+		int playersHere = basePlayers + ( display < extraPlayers ? 1 : 0 );
+
+		if ( viewport < firstViewport + playersHere ) {
+			*displayNum = display;
+			*displayViewport = viewport - firstViewport;
+			*displayPlayers = playersHere;
+			return;
+		}
+		firstViewport += playersHere;
+	}
+
+	// Clamping above makes this unreachable, but keep all outputs valid.
+	*displayNum = 0;
+	*displayViewport = viewport;
+	*displayPlayers = numPlayers;
+}
+
+/*
+=================
+BG_CalcViewportLayout
+
+Return a normalized viewport rectangle within one display. This preserves
+Spearmint's existing two- and three-player arrangements and the eight-player
+multi-column layouts.
+=================
+*/
+void BG_CalcViewportLayout( int numViewports, int viewport, qboolean vertical,
+		float *x, float *y, float *width, float *height ) {
+	int columns;
+	int column;
+	int row;
+
+	numViewports = Com_Clamp( 1, MAX_SPLITVIEW, numViewports );
+	viewport = Com_Clamp( 0, numViewports - 1, viewport );
+
+	*x = *y = 0;
+	*width = *height = 1;
+
+	if ( numViewports == 2 ) {
+		if ( vertical ) {
+			*width = 0.5f;
+			*x = viewport * 0.5f;
+		} else {
+			*height = 0.5f;
+			*y = viewport * 0.5f;
+		}
+	} else if ( numViewports == 3 ) {
+		*width = *height = 0.5f;
+		if ( vertical ) {
+			if ( viewport == 2 ) {
+				*x = 0.5f;
+				*height = 1;
+			} else {
+				*y = viewport * 0.5f;
+			}
+		} else {
+			if ( viewport == 2 ) {
+				*y = 0.5f;
+				*width = 1;
+			} else {
+				*x = viewport * 0.5f;
+			}
+		}
+	} else if ( numViewports >= 4 ) {
+		columns = ( numViewports == 4 ) ? 2 : ( ( numViewports <= 6 ) ? 3 : 4 );
+		column = viewport % columns;
+		row = viewport / columns;
+
+		*width = 1.0f / columns;
+		*height = 0.5f;
+		*x = column * *width;
+		*y = row * 0.5f;
+	}
+}
+
 /*QUAKED item_***** ( 0 0 0 ) (-16 -16 -16) (16 16 16) suspended
 DO NOT USE THIS CLASS, IT JUST HOLDS GENERAL INFORMATION.
 The suspended flag will allow items to hang in the air, otherwise they are dropped to the next surface.
