@@ -56,6 +56,7 @@ MAIN MENU
 #define MAIN_MENU_PLAYER_Y			348
 #define MAIN_MENU_PLAYER_HEIGHT		64
 #define MAIN_MENU_PROFILE_LENGTH	16
+#define MAIN_MENU_HUB_NAME_LENGTH	48
 #define MAIN_MENU_MAX_PROFILES		(MAX_SPLITVIEW + 2)
 
 
@@ -428,15 +429,21 @@ static void MainMenu_DrawPlayers( void ) {
 	qboolean hubConnected = trap_Cvar_VariableValue( "padhub_connected" ) != 0;
 	qboolean hubLobby = MainMenu_UseHubLobby();
 	char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+	char hubName[MAIN_MENU_HUB_NAME_LENGTH];
 	int profileCount = MainMenu_BuildProfiles( profiles );
 	static vec4_t hubConnectedColor = { 0.2f, 1.0f, 0.2f, 1.0f };
 
-	UI_DrawString( 632, 12, hubConnected ? "PAD-HUB: CONNECTED" : "PAD-HUB: NOT CONNECTED",
+	trap_Cvar_VariableStringBuffer( "padhub_name", hubName, sizeof( hubName ) );
+	Q_CleanStr( hubName );
+	if ( !hubName[0] ) {
+		Q_strncpyz( hubName, "Pad-Hub", sizeof( hubName ) );
+	}
+	UI_DrawString( 632, 12, va( "%s: %s", hubName, hubConnected ? "CONNECTED" : "NOT CONNECTED" ),
 		UI_RIGHT | UI_SMALLFONT | UI_DROPSHADOW, hubConnected ? hubConnectedColor : text_color_disabled );
 	if ( !menuPlayer ) {
 		UI_DrawString( 320, 96, "D-PAD LEFT/RIGHT: PROFILE   BOTTOM BUTTON: JOIN", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
 	} else if ( hubLobby ) {
-		UI_DrawString( 320, 96, va( "PAD-HUB LOBBY - PLAYER %d HAS MENU CONTROL", menuPlayer ),
+		UI_DrawString( 320, 96, va( "%s LOBBY - PLAYER %d HAS MENU CONTROL", hubName, menuPlayer ),
 			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
 	} else {
 		UI_DrawString( 320, 96, "D-PAD LEFT/RIGHT: PROFILE   BOTTOM BUTTON: SELECT",

@@ -55,6 +55,7 @@ typedef socklen_t padhubSockLen_t;
 #define PADHUB_RETRY_MSEC 2000
 #define PADHUB_INPUT_SIZE (256 * 1024)
 #define PADHUB_PROFILE_LENGTH 64
+#define PADHUB_NAME_LENGTH 48
 
 typedef struct {
 	padhubSocket_t sock;
@@ -72,6 +73,7 @@ typedef struct {
 	int playerMask;
 	int appliedPlayerMask;
 	int menuPlayer;
+	char hubName[PADHUB_NAME_LENGTH];
 	char profiles[MAX_SPLITVIEW][PADHUB_PROFILE_LENGTH];
 } padhubState_t;
 
@@ -110,8 +112,8 @@ static void PadHub_SetNonBlocking( padhubSocket_t sock ) {
 ==================
 Small JSON reader
 
-Only lobby profiles and menu ownership are needed by the engine. Unknown
-values are skipped, so Pad-Hub can add fields without breaking this client.
+Only the hub name, lobby profiles, and menu ownership are needed by the engine.
+Unknown values are skipped, so Pad-Hub can add fields without breaking this client.
 ==================
 */
 typedef struct {
@@ -511,6 +513,55 @@ static qboolean Json_ParseState( const char *line, int *playerMask, char profile
 	return qtrue;
 }
 
+static qboolean Json_ParseWelcome( const char *line, char *hubName, int hubNameSize ) {
+	padhubJson_t json;
+	char type[16] = "";
+	char parsedName[PADHUB_NAME_LENGTH] = "";
+	qboolean hasHubName = qfalse;
+
+	memset( &json, 0, sizeof( json ) );
+	json.cursor = line;
+	Json_SkipWhitespace( &json );
+	if ( *json.cursor != '{' ) return qfalse;
+	json.cursor++;
+	Json_SkipWhitespace( &json );
+	if ( *json.cursor == '}' ) return qfalse;
+
+	for ( ;; ) {
+		char key[32];
+		Json_SkipWhitespace( &json );
+		Json_String( &json, key, sizeof( key ) );
+		Json_SkipWhitespace( &json );
+		if ( *json.cursor != ':' ) return qfalse;
+		json.cursor++;
+
+		if ( !strcmp( key, "type" ) ) {
+			Json_String( &json, type, sizeof( type ) );
+		} else if ( !strcmp( key, "hub" ) ) {
+			Json_String( &json, parsedName, sizeof( parsedName ) );
+			hasHubName = qtrue;
+		} else {
+			Json_SkipValue( &json );
+		}
+		if ( json.error ) return qfalse;
+
+		Json_SkipWhitespace( &json );
+		if ( *json.cursor == '}' ) {
+			json.cursor++;
+			break;
+		}
+		if ( *json.cursor != ',' ) return qfalse;
+		json.cursor++;
+	}
+
+	Json_SkipWhitespace( &json );
+	if ( *json.cursor || strcmp( type, "welcome" ) || !hasHubName ) return qfalse;
+	Q_CleanStr( parsedName );
+	if ( !parsedName[0] ) return qfalse;
+	Q_strncpyz( hubName, parsedName, hubNameSize );
+	return qtrue;
+}
+
 /*
 ==================
 Engine state and networking
@@ -521,6 +572,7 @@ static void PadHub_ApplyState( void ) {
 	char name[PADHUB_PROFILE_LENGTH];
 
 	Cvar_Set( "padhub_connected", padhub.connected ? "1" : "0" );
+	Cvar_Set( "padhub_name", padhub.hubName );
 	Cvar_SetValue( "padhub_players", padhub.connected ? padhub.playerMask : 0 );
 	Cvar_SetValue( "padhub_menuPlayer", padhub.connected ? padhub.menuPlayer : -1 );
 
@@ -645,7 +697,13 @@ static qboolean PadHub_ReadMessages( void ) {
 				int lineLength = newline - padhub.input;
 				int mask = 0, menuPlayer = -1;
 				char profiles[MAX_SPLITVIEW][PADHUB_PROFILE_LENGTH];
+				char hubName[PADHUB_NAME_LENGTH];
 				*newline = '\0';
+				if ( Json_ParseWelcome( padhub.input, hubName, sizeof( hubName ) ) &&
+					strcmp( padhub.hubName, hubName ) ) {
+					Q_strncpyz( padhub.hubName, hubName, sizeof( padhub.hubName ) );
+					stateChanged = qtrue;
+				}
 				if ( Json_ParseState( padhub.input, &mask, profiles, &menuPlayer ) ) {
 					padhub.playerMask = mask;
 					padhub.menuPlayer = menuPlayer;
@@ -692,6 +750,7 @@ void CL_PadHubInit( void ) {
 	memset( &padhub, 0, sizeof( padhub ) );
 	padhub.sock = PADHUB_INVALID_SOCKET;
 	padhub.menuPlayer = -1;
+	Q_strncpyz( padhub.hubName, "Pad-Hub", sizeof( padhub.hubName ) );
 	cl_padhub = Cvar_Get( "cl_padhub", "1", CVAR_ARCHIVE );
 	cl_padhubPort = Cvar_Get( "cl_padhubPort", "27935", CVAR_ARCHIVE );
 	cl_padhubAutoPlayers = Cvar_Get( "cl_padhubAutoPlayers", "1", CVAR_ARCHIVE );
@@ -701,6 +760,7 @@ void CL_PadHubInit( void ) {
 	Cvar_CheckRange( cl_padhubAutoPlayers, 0, 1, qtrue );
 	Cvar_CheckRange( cl_padhubAutoProfiles, 0, 1, qtrue );
 	Cvar_Get( "padhub_connected", "0", CVAR_TEMP );
+	Cvar_Get( "padhub_name", "Pad-Hub", CVAR_TEMP );
 	Cvar_Get( "padhub_players", "0", CVAR_TEMP );
 	Cvar_Get( "padhub_menuPlayer", "-1", CVAR_TEMP );
 	Cvar_Get( "cl_menuPlayer", "0", CVAR_TEMP );
