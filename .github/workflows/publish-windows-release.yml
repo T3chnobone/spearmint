@@ -89,9 +89,9 @@ jobs:
           cat > release-notes.md <<'EOF'
           ## Windows setup
 
-          Download **Setup-Spearmint.cmd** and run it. The launcher downloads its PowerShell companion automatically, retrieves this release's Windows game ZIP, and asks for your Quake III Arena folder.
+          Download **Setup-Spearmint.cmd** and run it. The launcher downloads its PowerShell companion automatically, retrieves this release's Windows game ZIP, and lets you choose the installation destination.
 
-          Select either the Quake III Arena installation folder or its **baseq3** folder. Your legally owned **pak0.pk3** is required; numbered update packs such as **pak1.pk3** through **pak8.pk3** are copied when present.
+          Select either the Quake III Arena installation folder or its **baseq3** folder. Your legally owned **pak0.pk3** is required. You can copy numbered PK3 packs into the installation or leave them in place and load them through **fs_assetspath**.
 
           Quake III Arena assets are not included. Setup installs per-user without administrator rights and creates desktop and Start Menu shortcuts.
 

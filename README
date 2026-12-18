@@ -62,26 +62,33 @@ Windows setup from the latest GitHub release
   1. Download Setup-Spearmint.cmd from the latest release and double-click it.
      It downloads Setup-Spearmint.ps1 automatically when the companion script is
      not already beside it.
-  2. When asked, select either your Quake III Arena installation folder or its
-     baseq3 folder. The folder must contain pak0.pk3.
+  2. Choose the Spearmint installation folder. You can create a new folder.
+  3. Select either your Quake III Arena installation folder or its baseq3 folder.
+     The folder must contain pak0.pk3.
+  4. Choose whether to copy the PK3 files into Spearmint's installation folder.
+     If you choose not to copy them, setup uses fs_assetspath to load them from
+     the selected Quake III folder while keeping Spearmint's new QVMs active.
 
   Setup downloads the latest non-prerelease GitHub release and selects its best
   matching Windows ZIP. A Windows build ZIP must be attached to a release in this
   repository; GitHub's automatic source-code archives are not game builds.
 
-  The proprietary Quake III Arena assets are not included. Setup requires pak0.pk3
-  and copies pak0.pk3 plus any numbered update packs, such as pak1.pk3 through
-  pak8.pk3, into the installed baseq3 folder. Existing engine and QVM files are
-  left intact.
+  The proprietary Quake III Arena assets are not included. Setup requires pak0.pk3.
+  When copying is selected, pak0.pk3 plus any numbered update packs, such as
+  pak1.pk3 through pak8.pk3, are copied into the installed baseq3 folder. Existing
+  engine and QVM files are left intact. Choosing not to copy does not remove any
+  PK3 files already present in the installation.
 
-  The default installation folder is %LOCALAPPDATA%\Programs\Spearmint. Desktop
-  and Start Menu shortcuts are created without requiring administrator access.
+  The installation folder picker starts at %LOCALAPPDATA%\Programs\Spearmint.
+  Desktop and Start Menu shortcuts are created without requiring administrator
+  access.
 
   Optional command-line parameters:
     powershell.exe -ExecutionPolicy Bypass -File .\Setup-Spearmint.ps1 `
       -InstallDir "C:\Games\Spearmint" -AssetsDir "C:\Quake III Arena" -NoLaunch
 
-  Use -NoShortcuts to skip shortcut creation. If no release is available, publish
+  Use -CopyAssets or -NoCopyAssets to skip the asset-copy prompt, and -NoShortcuts
+  to skip shortcut creation. If no release is available, publish
   one at https://github.com/T3chnobone/spearmint/releases with a Windows ZIP and
   then run setup again.
 
@@ -253,6 +260,8 @@ New cvars
   com_ansiColor                     - enable use of ANSI escape codes in the tty
   com_altivec                       - enable use of altivec on PowerPC systems
   com_basegame                      - Use a different base than baseq3.
+  fs_assetspath                     - Additional game-asset directory, searched at
+                                      lower priority than the installation (startup only)
   com_homepath                      - Specify name that is to be appended to the
                                       home path
   com_legacyprotocol                - Specify protocol version number for

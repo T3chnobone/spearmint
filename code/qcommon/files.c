@@ -273,6 +273,7 @@ static  cvar_t          *fs_apppath;
 #endif
 
 static	cvar_t		*fs_basepath;
+static	cvar_t		*fs_assetspath;
 static	cvar_t		*fs_basegame;
 static	cvar_t		*fs_gamedirvar;
 static	searchpath_t	*fs_searchpaths;
@@ -3411,6 +3412,7 @@ static void FS_Startup( const char *gameName, qboolean quiet )
 
 	fs_debug = Cvar_Get( "fs_debug", "0", 0 );
 	fs_basepath = Cvar_Get ("fs_basepath", Sys_DefaultInstallPath(), CVAR_INIT|CVAR_PROTECTED );
+	fs_assetspath = Cvar_Get ("fs_assetspath", "", CVAR_INIT|CVAR_PROTECTED );
 	fs_basegame = Cvar_Get ("fs_basegame", "", CVAR_INIT );
 	homePath = Sys_DefaultHomePath();
 	if (!homePath || !homePath[0]) {
@@ -3420,6 +3422,10 @@ static void FS_Startup( const char *gameName, qboolean quiet )
 	fs_gamedirvar = Cvar_Get ("fs_game", "", CVAR_INIT|CVAR_SYSTEMINFO );
 
 	// add search path elements in reverse priority order
+	// Assets are lower priority than the installation's game code and QVMs.
+	if (fs_assetspath->string[0]) {
+		FS_AddGameDirectory( fs_assetspath->string, gameName );
+	}
 	if (fs_basepath->string[0]) {
 		FS_AddGameDirectory( fs_basepath->string, gameName );
 	}
@@ -3440,6 +3446,9 @@ static void FS_Startup( const char *gameName, qboolean quiet )
 
 	// check for additional base game so mods can be based upon other mods
 	if ( fs_basegame->string[0] && Q_stricmp( fs_basegame->string, gameName ) ) {
+		if (fs_assetspath->string[0]) {
+			FS_AddGameDirectory(fs_assetspath->string, fs_basegame->string);
+		}
 		if (fs_basepath->string[0]) {
 			FS_AddGameDirectory(fs_basepath->string, fs_basegame->string);
 		}
@@ -3450,6 +3459,9 @@ static void FS_Startup( const char *gameName, qboolean quiet )
 
 	// check for additional game folder for mods
 	if ( fs_gamedirvar->string[0] && Q_stricmp( fs_gamedirvar->string, gameName ) ) {
+		if (fs_assetspath->string[0]) {
+			FS_AddGameDirectory(fs_assetspath->string, fs_gamedirvar->string);
+		}
 		if (fs_basepath->string[0]) {
 			FS_AddGameDirectory(fs_basepath->string, fs_gamedirvar->string);
 		}
@@ -3843,6 +3855,7 @@ void FS_InitFilesystem( void ) {
 	// line variable sets don't happen until after the filesystem
 	// has already been initialized
 	Com_StartupVariable("fs_basepath");
+	Com_StartupVariable("fs_assetspath");
 	Com_StartupVariable("fs_homepath");
 	Com_StartupVariable("fs_game");
 
