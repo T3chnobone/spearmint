@@ -1042,6 +1042,35 @@ char *UI_Cvar_VariableString( const char *var_name ) {
 	return buffer;
 }
 
+/*
+=================
+UI_LocalClientDisplayName
+
+Use the inherited Pad-Hub profile when available, otherwise the local profile.
+Guest keeps unnamed or empty slots readable without falling back to Player N.
+=================
+*/
+void UI_LocalClientDisplayName( int localClient, char *buffer, int bufferSize ) {
+	if ( !buffer || bufferSize <= 0 ) {
+		return;
+	}
+	buffer[0] = '\0';
+
+	if ( localClient >= 0 && localClient < UI_MaxSplitView() ) {
+		if ( trap_Cvar_VariableIntegerValue( "padhub_connected" ) &&
+			( trap_Cvar_VariableIntegerValue( "padhub_players" ) & ( 1 << localClient ) ) ) {
+			trap_Cvar_VariableStringBuffer( va( "padhub_player%d", localClient + 1 ), buffer, bufferSize );
+		}
+		if ( !buffer[0] ) {
+			trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName( localClient, "name" ), buffer, bufferSize );
+		}
+	}
+	Q_CleanStr( buffer );
+	if ( !buffer[0] ) {
+		Q_strncpyz( buffer, "Guest", bufferSize );
+	}
+}
+
 
 /*
 =================

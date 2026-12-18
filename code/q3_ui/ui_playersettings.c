@@ -78,7 +78,7 @@ typedef struct {
 	int					current_fx;
 	char				playerModel[MAX_QPATH];
 	int					localClient;
-	char				bannerString[32];
+	char				bannerString[64];
 } playersettings_t;
 
 static playersettings_t	s_playersettings;
@@ -373,15 +373,13 @@ PlayerSettings_MenuInit
 static void PlayerSettings_MenuInit( int localClient )
 {
 	int		y;
+	char	playerName[32];
 
 	memset(&s_playersettings,0,sizeof(playersettings_t));
 
 	s_playersettings.localClient = localClient;
-	if (UI_MaxSplitView() == 1) {
-		Com_sprintf(s_playersettings.bannerString, sizeof (s_playersettings.bannerString), "PLAYER SETTINGS");
-	} else {
-		Com_sprintf(s_playersettings.bannerString, sizeof (s_playersettings.bannerString), "PLAYER %d SETTINGS", s_playersettings.localClient+1);
-	}
+	UI_LocalClientDisplayName( localClient, playerName, sizeof( playerName ) );
+	Com_sprintf(s_playersettings.bannerString, sizeof (s_playersettings.bannerString), "%s SETTINGS", playerName);
 
 	PlayerSettings_Cache();
 
@@ -389,12 +387,7 @@ static void PlayerSettings_MenuInit( int localClient )
 	s_playersettings.menu.wrapAround = qtrue;
 	s_playersettings.menu.fullscreen = qtrue;
 
-	if (UI_MaxSplitView() == 1) {
-		s_playersettings.banner.generic.type  = MTYPE_BTEXT;
-	} else {
-		// ZTM: Q3's BTEXT doesn't have numbers sadly.
-		s_playersettings.banner.generic.type  = MTYPE_PTEXT;
-	}
+	s_playersettings.banner.generic.type  = MTYPE_PTEXT;
 	s_playersettings.banner.generic.x     = 320;
 	s_playersettings.banner.generic.y     = 16;
 	s_playersettings.banner.string = s_playersettings.bannerString;

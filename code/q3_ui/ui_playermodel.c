@@ -109,7 +109,7 @@ typedef struct
 	char			modelskin[64];
 	int				selectedmodel;
 	int				localClient;
-	char			bannerString[32];
+	char			bannerString[64];
 } playermodel_t;
 
 static playermodel_t s_playermodel;
@@ -542,7 +542,8 @@ static void PlayerModel_MenuInit( int localClient )
 	memset( &s_playermodel, 0 ,sizeof(playermodel_t) );
 
 	s_playermodel.localClient = localClient;
-	Com_sprintf(s_playermodel.bannerString, sizeof (s_playermodel.bannerString), "PLAYER %d MODEL", s_playermodel.localClient+1);
+	UI_LocalClientDisplayName( localClient, playername, sizeof( playername ) );
+	Com_sprintf(s_playermodel.bannerString, sizeof (s_playermodel.bannerString), "%s MODEL", playername);
 
 	PlayerModel_Cache();
 
@@ -550,7 +551,7 @@ static void PlayerModel_MenuInit( int localClient )
 	s_playermodel.menu.wrapAround = qtrue;
 	s_playermodel.menu.fullscreen = qtrue;
 
-	s_playermodel.banner.generic.type  = MTYPE_BTEXT;
+	s_playermodel.banner.generic.type  = MTYPE_PTEXT;
 	s_playermodel.banner.generic.x     = 320;
 	s_playermodel.banner.generic.y     = 16;
 	s_playermodel.banner.string = s_playermodel.bannerString;

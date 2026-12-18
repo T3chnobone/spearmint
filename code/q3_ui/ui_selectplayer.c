@@ -65,7 +65,7 @@ typedef struct {
 	menubitmap_s	back;
 
 	char			bannerString[32];
-	char			playerString[MAX_SPLITVIEW][12];
+	char			playerString[MAX_SPLITVIEW][32];
 	void 			(*playerfunc)(int);
 } selectPlayerMenu_t;
 
@@ -137,7 +137,7 @@ static void UI_SelectPlayer_MenuInit( const char *banner ) {
 	y = (SCREEN_HEIGHT - UI_MaxSplitView()*SETUP_MENU_VERTICAL_SPACING) / 2;
 
 	for (i = 0; i < UI_MaxSplitView(); i++) {
-		Com_sprintf(selectPlayerMenu.playerString[i], sizeof (selectPlayerMenu.playerString[i]), "Player %d", i+1);
+		UI_LocalClientDisplayName( i, selectPlayerMenu.playerString[i], sizeof( selectPlayerMenu.playerString[i] ) );
 
 		selectPlayerMenu.player[i].generic.type			= MTYPE_PTEXT;
 		selectPlayerMenu.player[i].generic.flags		= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;

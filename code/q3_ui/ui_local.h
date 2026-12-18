@@ -628,6 +628,7 @@ extern void			UI_PopMenu (void);
 extern void			UI_ForceMenuOff (void);
 extern char			*UI_Argv( int arg );
 extern char			*UI_Cvar_VariableString( const char *var_name );
+extern void			UI_LocalClientDisplayName( int localClient, char *buffer, int bufferSize );
 extern void			UI_Refresh( int time );
 extern int			UI_MaxSplitView(void);
 extern int			UI_NumLocalClients(uiClientState_t *cs);
