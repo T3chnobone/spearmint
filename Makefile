@@ -540,7 +540,7 @@ ifeq ($(PLATFORM),mingw32)
 
   SHLIBEXT=dll
   SHLIBCFLAGS=
-  SHLIBLDFLAGS=-shared $(LDFLAGS)
+  SHLIBLDFLAGS=-shared -static-libgcc $(LDFLAGS)
 
   BINEXT=.exe
 
