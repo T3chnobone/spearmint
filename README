@@ -59,9 +59,10 @@ web-site for updated status.
 --------------------------------------------- Compilation and installation -----
 
 Windows setup from the latest GitHub release
-  1. Download Setup-Spearmint.cmd and Setup-Spearmint.ps1 into the same folder.
-  2. Double-click Setup-Spearmint.cmd.
-  3. When asked, select either your Quake III Arena installation folder or its
+  1. Download Setup-Spearmint.cmd from the latest release and double-click it.
+     It downloads Setup-Spearmint.ps1 automatically when the companion script is
+     not already beside it.
+  2. When asked, select either your Quake III Arena installation folder or its
      baseq3 folder. The folder must contain pak0.pk3.
 
   Setup downloads the latest non-prerelease GitHub release and selects its best

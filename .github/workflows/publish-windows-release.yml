@@ -1,0 +1,112 @@
+name: Publish Windows release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - feature/8-player-padhub
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spearmint-windows-latest
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Windows cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gcc-mingw-w64-i686 zip
+
+      - name: Build Spearmint and QVMs
+        run: |
+          chmod +x cross-make-mingw.sh
+          ./cross-make-mingw.sh --jobs=2 \
+            BUILD_SERVER=0 \
+            BUILD_GAME_SO=0 \
+            BUILD_GAME_QVM=1 \
+            USE_OPENAL=0 \
+            USE_CURL=0 \
+            USE_MUMBLE=0
+
+      - name: Package Windows game
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir=build/release-mingw32-x86
+          package_dir=dist/Spearmint
+          sdl_dir=/tmp/spearmint-sdl
+
+          test -f "$build_dir/spearmint.x86.exe"
+          test -f "$build_dir/renderer_opengl1_x86.dll"
+          test -f "$build_dir/baseq3/vm/ui.qvm"
+          test -f "$build_dir/missionpack/vm/ui.qvm"
+
+          mkdir --parents "$package_dir/baseq3" "$package_dir/missionpack" "$sdl_dir"
+          cp "$build_dir"/*.exe "$build_dir"/*.dll "$package_dir/"
+          cp --recursive "$build_dir/baseq3/vm" "$package_dir/baseq3/"
+          cp --recursive "$build_dir/missionpack/vm" "$package_dir/missionpack/"
+          cp README COPYING.txt "$package_dir/"
+
+          curl --fail --location --retry 2 \
+            --output "$sdl_dir/SDL-devel.tar.gz" \
+            https://www.libsdl.org/release/SDL-devel-1.2.15-mingw32.tar.gz
+          tar --extract --gzip --file "$sdl_dir/SDL-devel.tar.gz" --directory "$sdl_dir"
+          cp "$sdl_dir/SDL-1.2.15/bin/SDL.dll" "$package_dir/"
+          cp "$sdl_dir/SDL-1.2.15/COPYING" "$package_dir/SDL-LICENSE.txt"
+
+          cd "$package_dir"
+          zip --recurse-paths ../../Spearmint-Windows-x86.zip .
+
+      - name: Prepare release notes
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## Windows setup
+
+          Download **Setup-Spearmint.cmd** and run it. The launcher downloads its PowerShell companion automatically, retrieves this release's Windows game ZIP, and asks for your Quake III Arena folder.
+
+          Select either the Quake III Arena installation folder or its **baseq3** folder. Your legally owned **pak0.pk3** is required; numbered update packs such as **pak1.pk3** through **pak8.pk3** are copied when present.
+
+          Quake III Arena assets are not included. Setup installs per-user without administrator rights and creates desktop and Start Menu shortcuts.
+
+          This build includes eight-player splitscreen, Pad-Hub lobby integration, and optional multi-display splitscreen. Physical multi-monitor testing is still recommended on your own hardware.
+
+          SDL 1.2.15 is included under its accompanying license. SDL source: https://www.libsdl.org/download-1.2.php
+          EOF
+
+      - name: Create or update latest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          assets=(
+            Spearmint-Windows-x86.zip
+            Setup-Spearmint.cmd
+            Setup-Spearmint.ps1
+          )
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest \
+              --latest \
+              --title "Spearmint Latest Windows" \
+              --notes-file release-notes.md
+            gh release upload latest "${assets[@]}" --clobber
+          else
+            gh release create latest "${assets[@]}" \
+              --target "$GITHUB_SHA" \
+              --latest \
+              --title "Spearmint Latest Windows" \
+              --notes-file release-notes.md
+          fi
