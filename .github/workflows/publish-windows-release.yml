@@ -51,8 +51,8 @@ jobs:
             USE_OPENAL=0 \
             USE_CURL=0 \
             USE_MUMBLE=0 \
-            CFLAGS="-std=gnu99" \
-            TOOLS_OPTIMIZE="-g -Wall -fno-strict-aliasing -std=gnu99"
+            CFLAGS="-std=gnu89 -fcommon -Wno-error=implicit-function-declaration" \
+            TOOLS_OPTIMIZE="-g -Wall -fno-strict-aliasing -std=gnu89 -fcommon -Wno-error=implicit-function-declaration"
 
       - name: Package Windows game
         shell: bash
