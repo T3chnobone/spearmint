@@ -798,9 +798,14 @@ IN_InitJoystick
 static void IN_InitJoystick( void )
 {
 	int i = 0;
+	int j = 0;
+	int device = 0;
 	int total = 0;
+	int assignedDevices[CL_MAX_SPLITVIEW];
+	int numAssigned = 0;
 	char buf[16384] = "";
 	qboolean joyEnabled = qfalse;
+	qboolean alreadyAssigned = qfalse;
 
 	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
 		if (stick[i] != NULL)
@@ -836,6 +841,7 @@ static void IN_InitJoystick( void )
 	}
 
 	Cvar_Get( "in_availableJoysticks", buf, CVAR_ROM );
+	Cvar_Set( "in_availableJoysticks", buf );
 
 	if ( !joyEnabled ) {
 		Com_DPrintf( "Joystick is not active.\n" );
@@ -848,21 +854,51 @@ static void IN_InitJoystick( void )
 			continue;
 		}
 
-		in_joystickNo[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickNo"), "0", CVAR_ARCHIVE );
-		if( in_joystickNo[i]->integer < 0 || in_joystickNo[i]->integer >= total )
-			Cvar_Set( Com_LocalClientCvarName(i, "in_joystickNo"), "0" );
-
-		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "0", CVAR_ARCHIVE );
-
-		stick[i] = SDL_JoystickOpen( in_joystickNo[i]->integer );
-
-		if (stick[i] == NULL) {
-			Com_DPrintf( "No joystick opened.\n" );
-			return;
+		device = in_joystickNo[i]->integer;
+		alreadyAssigned = qfalse;
+		for (j = 0; j < numAssigned; j++) {
+			if (assignedDevices[j] == device) {
+				alreadyAssigned = qtrue;
+				break;
+			}
 		}
 
-		Com_DPrintf( "Joystick %d opened for player %d\n", in_joystickNo[i]->integer, i+1 );
-		Com_DPrintf( "Name:       %s\n", SDL_JoystickName(in_joystickNo[i]->integer) );
+		// Prefer the configured device, then fall back to the first device
+		// which is valid and has not already been assigned to a player.
+		if (device < 0 || device >= total || alreadyAssigned) {
+			for (device = 0; device < total; device++) {
+				alreadyAssigned = qfalse;
+				for (j = 0; j < numAssigned; j++) {
+					if (assignedDevices[j] == device) {
+						alreadyAssigned = qtrue;
+						break;
+					}
+				}
+				if (!alreadyAssigned) {
+					break;
+				}
+			}
+		}
+
+		if (device < 0 || device >= total) {
+			Com_DPrintf( "No unused joystick available for player %d.\n", i+1 );
+			continue;
+		}
+
+		if (in_joystickNo[i]->integer != device) {
+			Cvar_Set( Com_LocalClientCvarName(i, "in_joystickNo"), va("%d", device) );
+		}
+
+		// Reserve failed devices too, so the next player tries another one.
+		assignedDevices[numAssigned++] = device;
+		stick[i] = SDL_JoystickOpen( device );
+
+		if (stick[i] == NULL) {
+			Com_Printf( "Could not open joystick %d for player %d: %s\n", device, i+1, SDL_GetError() );
+			continue;
+		}
+
+		Com_Printf( "Joystick %d opened for player %d: %s\n", device, i+1, SDL_JoystickName(device) );
 		Com_DPrintf( "Axes:       %d\n", SDL_JoystickNumAxes(stick[i]) );
 		Com_DPrintf( "Hats:       %d\n", SDL_JoystickNumHats(stick[i]) );
 		Com_DPrintf( "Buttons:    %d\n", SDL_JoystickNumButtons(stick[i]) );
@@ -899,9 +935,8 @@ IN_JoyMove
 */
 static void IN_JoyMove( void )
 {
-	qboolean joy_pressed[ARRAY_LEN(joy_keys[0])];
-	unsigned int axes = 0;
-	unsigned int hats = 0;
+	unsigned int axes;
+	unsigned int hats;
 	int total = 0;
 	int i = 0;
 	int joy;
@@ -918,12 +953,14 @@ static void IN_JoyMove( void )
 
 	SDL_JoystickUpdate();
 
-	memset(joy_pressed, '\0', sizeof (joy_pressed));
-
 	for (joy = 0; joy < CL_MAX_SPLITVIEW; joy++) {
 		if (!stick[joy]) {
 			continue;
 		}
+
+		// Axis and hat state belongs to this controller, not the previous one.
+		axes = 0;
+		hats = 0;
 
 		// update the ball state.
 		total = SDL_JoystickNumBalls(stick[joy]);
@@ -1313,9 +1350,23 @@ void IN_Init( void )
 	in_nograb = Cvar_Get( "in_nograb", "0", CVAR_ARCHIVE );
 
 	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
-		in_joystick[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystick"), "0", CVAR_ARCHIVE|CVAR_LATCH );
+		char defaultJoystickNo[16];
+		qboolean legacyDisabled;
+
+		// Older builds archived in_joystick=0 without creating a device cvar.
+		// Migrate that untouched default, but preserve an explicit None selection.
+		legacyDisabled = Cvar_Flags( Com_LocalClientCvarName(i, "in_joystickNo") ) == (int)CVAR_NONEXISTENT;
+
+		Com_sprintf( defaultJoystickNo, sizeof(defaultJoystickNo), "%d", i );
+		in_joystick[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystick"), "1", CVAR_ARCHIVE|CVAR_LATCH );
+		in_joystickNo[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickNo"), defaultJoystickNo, CVAR_ARCHIVE );
 		in_joystickDebug[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickDebug"), "0", CVAR_TEMP );
 		in_joystickThreshold[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickThreshold"), "0.15", CVAR_ARCHIVE );
+		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "0", CVAR_ARCHIVE );
+
+		if (legacyDisabled && !in_joystick[i]->integer) {
+			Cvar_Set( Com_LocalClientCvarName(i, "in_joystick"), "1" );
+		}
 	}
 
 #ifdef MACOS_X_ACCELERATION_HACK

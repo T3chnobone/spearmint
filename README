@@ -202,6 +202,12 @@ New cvars
   joins or updates that slot. Guest is always available; selecting Leave removes
   that player from the local lobby.
 
+  Controllers are enabled automatically and assigned to player slots in device
+  order without sharing one device between players. Connect controllers before
+  starting the game. After plugging in or changing a controller, run in_restart
+  from the console or restart the game. The joystick selection menu can still
+  assign a specific device or disable joystick input for a player.
+
   in_joystickUseAnalog              - Do not translate joystick axis events
                                       to keyboard commands
 
