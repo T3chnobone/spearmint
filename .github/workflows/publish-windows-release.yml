@@ -50,7 +50,8 @@ jobs:
             BUILD_RENDERER_REND2=0 \
             USE_OPENAL=0 \
             USE_CURL=0 \
-            USE_MUMBLE=0
+            USE_MUMBLE=0 \
+            CFLAGS="-std=gnu99"
 
       - name: Package Windows game
         shell: bash
