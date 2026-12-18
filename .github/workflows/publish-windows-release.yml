@@ -35,7 +35,19 @@ jobs:
           ./cross-make-mingw.sh --jobs=2 \
             BUILD_SERVER=0 \
             BUILD_GAME_SO=0 \
+            BUILD_GAME_QVM=0 \
+            USE_OPENAL=0 \
+            USE_CURL=0 \
+            USE_MUMBLE=0
+
+      - name: Build game QVMs with native tools
+        run: |
+          make --jobs=2 \
+            BUILD_CLIENT=0 \
+            BUILD_SERVER=0 \
+            BUILD_GAME_SO=0 \
             BUILD_GAME_QVM=1 \
+            BUILD_RENDERER_REND2=0 \
             USE_OPENAL=0 \
             USE_CURL=0 \
             USE_MUMBLE=0
@@ -45,18 +57,19 @@ jobs:
         run: |
           set -euo pipefail
           build_dir=build/release-mingw32-x86
+          qvm_dir=build/release-linux-x86_64
           package_dir=dist/Spearmint
           sdl_dir=/tmp/spearmint-sdl
 
           test -f "$build_dir/spearmint.x86.exe"
           test -f "$build_dir/renderer_opengl1_x86.dll"
-          test -f "$build_dir/baseq3/vm/ui.qvm"
-          test -f "$build_dir/missionpack/vm/ui.qvm"
+          test -f "$qvm_dir/baseq3/vm/ui.qvm"
+          test -f "$qvm_dir/missionpack/vm/ui.qvm"
 
           mkdir --parents "$package_dir/baseq3" "$package_dir/missionpack" "$sdl_dir"
           cp "$build_dir"/*.exe "$build_dir"/*.dll "$package_dir/"
-          cp --recursive "$build_dir/baseq3/vm" "$package_dir/baseq3/"
-          cp --recursive "$build_dir/missionpack/vm" "$package_dir/missionpack/"
+          cp --recursive "$qvm_dir/baseq3/vm" "$package_dir/baseq3/"
+          cp --recursive "$qvm_dir/missionpack/vm" "$package_dir/missionpack/"
           cp README COPYING.txt "$package_dir/"
 
           curl --fail --location --retry 2 \
