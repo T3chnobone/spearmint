@@ -208,8 +208,23 @@ New cvars
   from the console or restart the game. The joystick selection menu can still
   assign a specific device or disable joystick input for a player.
 
-  in_joystickUseAnalog              - Do not translate joystick axis events
-                                      to keyboard commands
+  Standard controller menu controls work for all eight players: d-pad/left stick
+  navigates, bottom face button selects, right face button goes back, and Start
+  activates. Outside the main lobby, only the current menu owner operates shared
+  screens. Binding capture still records the original per-player controller key.
+
+  New or unmigrated setups receive these rebindable gameplay defaults without
+  replacing custom bindings: A/Cross jump, B/Circle crouch, X/Square use item,
+  Y/Triangle next weapon, left shoulder previous weapon, right shoulder attack,
+  Back/View scores, Start/Options menu, and right-stick click gesture. Analogue
+  stick input is enabled by default. Resetting controls retains the selected
+  controller and applies these defaults alongside Player 1's keyboard bindings.
+
+  The Windows executable is per-monitor DPI aware. Windows compatibility high-DPI
+  scaling overrides are not required; clear any old override after updating.
+
+  in_joystickUseAnalog              - Use analogue joystick axis events directly
+                                      instead of translating them to keys (default 1)
 
   j_forward                         - Joystick analogue to m_forward,
                                       for forward movement speed/direction.

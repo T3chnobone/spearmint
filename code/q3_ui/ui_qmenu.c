@@ -1584,14 +1584,91 @@ sfxHandle_t Menu_ActivateItem( menuframework_s *s, menucommon_s* item ) {
 
 /*
 =================
+UI_ControllerKey
+
+Return the zero-based player and one-based SDL button/axis/hat key.
+=================
+*/
+qboolean UI_ControllerKey( int key, int *player, int *button ) {
+	static const int keyStarts[MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	int i;
+
+	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
+		if ( key >= keyStarts[i] && key < keyStarts[i] + 32 ) {
+			*player = i;
+			*button = key - keyStarts[i] + 1;
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+=================
+UI_ControllerMenuKey
+
+Standard SDL 1.2 controller layout: bottom face selects, right face goes
+back, Start activates, and the d-pad/left stick navigates.
+=================
+*/
+int UI_ControllerMenuKey( int button ) {
+	switch ( button ) {
+		case 1: // bottom face button
+		case 7: // Start
+			return K_ENTER;
+		case 2: // right face button
+		case 5: // Back / View
+			return K_ESCAPE;
+		case 12:
+		case 17:
+		case 21:
+		case 25:
+		case 31:
+			return K_UPARROW;
+		case 13:
+		case 19:
+		case 23:
+		case 27:
+		case 32:
+			return K_DOWNARROW;
+		case 14:
+		case 20:
+		case 24:
+		case 28:
+		case 29:
+			return K_LEFTARROW;
+		case 15:
+		case 18:
+		case 22:
+		case 26:
+		case 30:
+			return K_RIGHTARROW;
+		default:
+			return 0;
+	}
+}
+
+/*
+=================
 Menu_DefaultKey
 =================
 */
 sfxHandle_t Menu_DefaultKey( menuframework_s *m, int key )
 {
 	sfxHandle_t		sound = 0;
+	int controllerPlayer;
+	int controllerButton;
 	menucommon_s	*item;
 	int				cursor_prev;
+
+	if ( UI_ControllerKey( key, &controllerPlayer, &controllerButton ) ) {
+		key = UI_ControllerMenuKey( controllerButton );
+		if ( !key ) {
+			return 0;
+		}
+	}
 
 	// menu system keys
 	switch ( key )

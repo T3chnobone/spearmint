@@ -877,6 +877,8 @@ UI_KeyEvent
 */
 void UI_KeyEvent( int key, int down ) {
 	sfxHandle_t		s;
+	int controllerPlayer;
+	int controllerButton;
 
 	if (!uis.activemenu) {
 		return;
@@ -884,6 +886,27 @@ void UI_KeyEvent( int key, int down ) {
 
 	if (!down) {
 		return;
+	}
+
+	if ( uis.activemenu->key != MainMenu_Key &&
+		UI_ControllerKey( key, &controllerPlayer, &controllerButton ) ) {
+		int menuPlayer = UI_MenuPlayer();
+
+		if ( menuPlayer > 0 && controllerPlayer != menuPlayer - 1 ) {
+			return;
+		}
+		if ( !menuPlayer ) {
+			trap_Cvar_SetValue( "cl_menuPlayer", controllerPlayer + 1 );
+		}
+
+		// Keep raw per-player key codes while the controls screen is capturing
+		// a new binding; everywhere else use consistent controller navigation.
+		if ( !Controls_WantsBindKeys() ) {
+			key = UI_ControllerMenuKey( controllerButton );
+			if ( !key ) {
+				return;
+			}
+		}
 	}
 
 	if (uis.activemenu->key)

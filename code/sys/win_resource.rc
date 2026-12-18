@@ -59,6 +59,14 @@ IDI_ICON1               ICON    DISCARDABLE     "../quake3.ico"
 IDI_ICON1               ICON    DISCARDABLE     "misc/quake3.ico"
 #endif
 
+// Mark the game as per-monitor DPI aware so Windows uses physical pixels
+// instead of applying compatibility bitmap scaling to the SDL window.
+#if defined __MINGW32__ && defined WIN32_MISC_ICON_PATH
+1                       24                      "code/sys/win_manifest.xml"
+#else
+1                       24                      "win_manifest.xml"
+#endif
+
 
 /////////////////////////////////////////////////////////////////////////////
 //

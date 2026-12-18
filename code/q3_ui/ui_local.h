@@ -284,6 +284,8 @@ extern sfxHandle_t	Menu_ActivateItem( menuframework_s *s, menucommon_s* item );
 extern void			Menu_SetCursor( menuframework_s *s, int cursor );
 extern void			Menu_SetCursorToItem( menuframework_s *m, void* ptr );
 extern sfxHandle_t	Menu_DefaultKey( menuframework_s *s, int key );
+extern qboolean		UI_ControllerKey( int key, int *player, int *button );
+extern int			UI_ControllerMenuKey( int button );
 extern void			Bitmap_Init( menubitmap_s *b );
 extern void			Bitmap_Draw( menubitmap_s *b );
 extern void			ScrollList_Draw( menulist_s *l );
@@ -335,6 +337,8 @@ extern sfxHandle_t	MenuField_Key( menufield_s* m, int* key );
 //
 extern void MainMenu_Cache( void );
 extern void UI_MainMenu(void);
+extern int UI_MenuPlayer( void );
+extern sfxHandle_t MainMenu_Key( int key );
 extern void UI_RegisterCvars( void );
 extern void UI_UpdateCvars( void );
 

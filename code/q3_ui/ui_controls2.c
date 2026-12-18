@@ -347,6 +347,7 @@ static bind_t g_bindings2[] =
 	MINIBIND(ID_CHAT2, -1, -1),
 	MINIBIND(ID_CHAT3, -1, -1),
 	MINIBIND(ID_CHAT4, -1, -1),
+	MINIBIND(ID_TOGGLEMENU, -1, -1),
 	MINIBIND(0, -1, -1),
 };
 
@@ -391,6 +392,7 @@ static bind_t g_bindings3[] =
 	MINIBIND(ID_CHAT2, -1, -1),
 	MINIBIND(ID_CHAT3, -1, -1),
 	MINIBIND(ID_CHAT4, -1, -1),
+	MINIBIND(ID_TOGGLEMENU, -1, -1),
 	MINIBIND(0, -1, -1),
 };
 
@@ -435,6 +437,7 @@ static bind_t g_bindings4[] =
 	MINIBIND(ID_CHAT2, -1, -1),
 	MINIBIND(ID_CHAT3, -1, -1),
 	MINIBIND(ID_CHAT4, -1, -1),
+	MINIBIND(ID_TOGGLEMENU, -1, -1),
 	MINIBIND(0, -1, -1),
 };
 
@@ -1092,6 +1095,35 @@ static void Controls_GetKeyAssignment (char *command, int *twokeys)
 
 /*
 =================
+Controls_ControllerDefaultKey
+
+Keep these defaults in sync with CL_InitControllerDefaults.
+=================
+*/
+static int Controls_ControllerDefaultKey( int localClient, int id ) {
+	static const int keyStarts[MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	int button;
+
+	switch ( id ) {
+		case ID_SHOWSCORES: button = 5; break;  // Back / View
+		case ID_USEITEM:    button = 3; break;  // X / Square
+		case ID_MOVEUP:     button = 1; break;  // A / Cross
+		case ID_MOVEDOWN:   button = 2; break;  // B / Circle
+		case ID_WEAPNEXT:   button = 4; break;  // Y / Triangle
+		case ID_WEAPPREV:   button = 10; break; // left shoulder
+		case ID_ATTACK:     button = 11; break; // right shoulder
+		case ID_GESTURE:    button = 9; break;  // right-stick click
+		case ID_TOGGLEMENU: button = 7; break;  // Start / Options
+		default: return -1;
+	}
+
+	return keyStarts[localClient] + button - 1;
+}
+
+/*
+=================
 Controls_GetConfig
 =================
 */
@@ -1104,6 +1136,22 @@ static void Controls_GetConfig( void )
 
 	for (j = 4; j < UI_MaxSplitView(); j++) {
 		memcpy(g_bindings_list[j], g_bindings2, sizeof(g_bindings2));
+	}
+
+	// Provide the same playable controller defaults as engine migration.
+	// Player 1 retains keyboard/mouse defaults in the first binding column.
+	for (i = 0; g_bindings[i].label; i++) {
+		for (j = 0; j < UI_MaxSplitView(); j++) {
+			int key = Controls_ControllerDefaultKey( j, g_bindings[i].id );
+			if (key == -1) {
+				continue;
+			}
+			if (j == 0) {
+				g_bindings_list[j][i].defaultbind2 = key;
+			} else {
+				g_bindings_list[j][i].defaultbind1 = key;
+			}
+		}
 	}
 
 	// put the bindings into a local store
@@ -1212,8 +1260,6 @@ static void Controls_SetDefaults( void )
 	if (s_controls.localClient != 0) {
 		s_controls.alwaysrun.curvalue = Controls_GetCvarDefault( Com_LocalClientCvarName(s_controls.localClient, "cl_run" ) );
 		s_controls.autoswitch.curvalue = Controls_GetCvarDefault( Com_LocalClientCvarName(s_controls.localClient, "cg_autoswitch" ) );
-		trap_Cvar_SetValue(Com_LocalClientCvarName(s_controls.localClient, "in_joystick"), 0);
-		trap_Cvar_SetValue(Com_LocalClientCvarName(s_controls.localClient, "in_joystickNo"), 0);
 		s_controls.joythreshold.curvalue = Controls_GetCvarDefault( Com_LocalClientCvarName(s_controls.localClient, "in_joystickThreshold" ) );
 		return;
 	}
@@ -1223,8 +1269,6 @@ static void Controls_SetDefaults( void )
 	s_controls.alwaysrun.curvalue    = Controls_GetCvarDefault( "cl_run" );
 	s_controls.autoswitch.curvalue   = Controls_GetCvarDefault( "cg_autoswitch" );
 	s_controls.sensitivity.curvalue  = Controls_GetCvarDefault( "sensitivity" );
-	trap_Cvar_SetValue("in_joystick", 0);
-	trap_Cvar_SetValue("in_joystickNo", 0);
 	s_controls.joythreshold.curvalue = Controls_GetCvarDefault( "in_joystickThreshold" );
 	s_controls.freelook.curvalue     = Controls_GetCvarDefault( "cl_freelook" );
 }

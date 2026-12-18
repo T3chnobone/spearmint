@@ -3581,6 +3581,74 @@ static void CL_GenerateQKey(void)
 
 /*
 ====================
+CL_InitControllerDefaults
+
+Install a playable controller layout once, without replacing existing custom
+bindings. Keep the action table in sync with the controls menu defaults.
+====================
+*/
+static void CL_InitControllerDefaults( void ) {
+	static const int keyStarts[CL_MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	static const struct {
+		const char *command;
+		int button;
+	} defaultBinds[] = {
+		{ "+scores",    5 },  // Back / View
+		{ "+button2",   3 },  // X / Square: use item
+		{ "+moveup",    1 },  // A / Cross: jump
+		{ "+movedown",  2 },  // B / Circle: crouch
+		{ "weapnext",   4 },  // Y / Triangle
+		{ "weapprev",   10 }, // left shoulder
+		{ "+attack",    11 }, // right shoulder
+		{ "+button3",   9 },  // right-stick click: gesture
+		{ "togglemenu", 7 }   // Start / Options
+	};
+	qboolean installDefaults;
+	int localClient;
+	int i;
+
+	installDefaults = Cvar_Flags( "cl_controllerDefaults" ) == (int)CVAR_NONEXISTENT;
+	Cvar_Get( "cl_controllerDefaults", "1", CVAR_ARCHIVE );
+	if ( !installDefaults ) {
+		return;
+	}
+
+	for ( localClient = 0; localClient < CL_MAX_SPLITVIEW; localClient++ ) {
+		// Use analogue stick axes directly instead of requiring digital binds.
+		Cvar_Set( Com_LocalClientCvarName( localClient, "in_joystickUseAnalog" ), "1" );
+
+		for ( i = 0; i < ARRAY_LEN(defaultBinds); i++ ) {
+			const char *command = Com_LocalClientCvarName( localClient, defaultBinds[i].command );
+			const char *existingBinding;
+			qboolean hasControllerBind = qfalse;
+			int button;
+
+			for ( button = 0; button < 32; button++ ) {
+				const char *binding = Key_GetBinding( keyStarts[localClient] + button );
+				if ( binding && binding[0] && !Q_stricmp( binding, command ) ) {
+					hasControllerBind = qtrue;
+					break;
+				}
+			}
+			if ( hasControllerBind ) {
+				continue;
+			}
+
+			// Never replace another action already assigned to the default button.
+			command = Com_LocalClientCvarName( localClient, defaultBinds[i].command );
+			existingBinding = Key_GetBinding( keyStarts[localClient] + defaultBinds[i].button - 1 );
+			if ( existingBinding && existingBinding[0] ) {
+				continue;
+			}
+			Key_SetBinding( keyStarts[localClient] + defaultBinds[i].button - 1, command );
+		}
+	}
+}
+
+/*
+====================
 CL_Init
 ====================
 */
@@ -3602,6 +3670,7 @@ void CL_Init( void ) {
 	cls.realtime = 0;
 
 	CL_InitInput ();
+	CL_InitControllerDefaults ();
 
 	//
 	// register our variables

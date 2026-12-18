@@ -1362,7 +1362,7 @@ void IN_Init( void )
 		in_joystickNo[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickNo"), defaultJoystickNo, CVAR_ARCHIVE );
 		in_joystickDebug[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickDebug"), "0", CVAR_TEMP );
 		in_joystickThreshold[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickThreshold"), "0.15", CVAR_ARCHIVE );
-		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "0", CVAR_ARCHIVE );
+		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "1", CVAR_ARCHIVE );
 
 		if (legacyDisabled && !in_joystick[i]->integer) {
 			Cvar_Set( Com_LocalClientCvarName(i, "in_joystick"), "1" );

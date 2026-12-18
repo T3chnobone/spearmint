@@ -175,10 +175,10 @@ static qboolean MainMenu_UseHubLobby( void ) {
 
 /*
 ===============
-MainMenu_MenuPlayer
+UI_MenuPlayer
 ===============
 */
-static int MainMenu_MenuPlayer( void ) {
+int UI_MenuPlayer( void ) {
 	int mask = MainMenu_UseHubLobby() ? (int)trap_Cvar_VariableValue( "padhub_players" ) :
 		(int)trap_Cvar_VariableValue( "cl_localClients" );
 	int menuPlayer = (int)trap_Cvar_VariableValue( "padhub_menuPlayer" );
@@ -283,7 +283,7 @@ static void MainMenu_SelectProfile( int player, const char *profile ) {
 	} else {
 		trap_Cvar_Set( Com_LocalClientCvarName( player, "name" ), profile );
 		localMask |= 1 << player;
-		if ( !MainMenu_MenuPlayer() ) {
+		if ( !UI_MenuPlayer() ) {
 			trap_Cvar_SetValue( "cl_menuPlayer", player + 1 );
 		}
 	}
@@ -292,35 +292,19 @@ static void MainMenu_SelectProfile( int player, const char *profile ) {
 
 /*
 ===============
-MainMenu_ControllerKey
-===============
-*/
-static int MainMenu_ControllerKey( int key, int *button ) {
-	static const int keyStarts[MAX_SPLITVIEW] = {
-		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
-	};
-	int i;
-
-	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
-		if ( key >= keyStarts[i] && key < keyStarts[i] + 32 ) {
-			*button = key - keyStarts[i] + 1;
-			return i;
-		}
-	}
-	return -1;
-}
-
-/*
-===============
 MainMenu_Key
 ===============
 */
-static sfxHandle_t MainMenu_Key( int key ) {
+sfxHandle_t MainMenu_Key( int key ) {
 	int button = 0;
-	int player = MainMenu_ControllerKey( key, &button );
+	int player;
 	int direction = 0;
 	qboolean select = qfalse;
 	qboolean start = qfalse;
+
+	if ( !UI_ControllerKey( key, &player, &button ) ) {
+		player = -1;
+	}
 
 	if ( player < 0 ) {
 		if ( key == K_LEFTARROW ) {
@@ -340,11 +324,15 @@ static sfxHandle_t MainMenu_Key( int key ) {
 			start = qtrue;
 		} else if ( button == 1 ) {
 			select = qtrue;
-		} else if ( button == 14 || button == 20 || button == 24 || button == 28 || button == 32 ) {
+		} else if ( button == 14 || button == 20 || button == 24 || button == 28 || button == 29 ) {
 			direction = -1;
 		} else if ( button == 15 || button == 18 || button == 22 || button == 26 || button == 30 ) {
 			direction = 1;
 		} else {
+			int menuPlayer = UI_MenuPlayer();
+			if ( menuPlayer > 0 && player != menuPlayer - 1 ) {
+				return menu_null_sound;
+			}
 			return Menu_DefaultKey( &s_main.menu, key );
 		}
 	}
@@ -354,6 +342,9 @@ static sfxHandle_t MainMenu_Key( int key ) {
 		int mask = MainMenu_UseHubLobby() ? (int)trap_Cvar_VariableValue( "padhub_players" ) :
 			(int)trap_Cvar_VariableValue( "cl_localClients" );
 
+		if ( UI_MenuPlayer() == player + 1 ) {
+			return Menu_DefaultKey( &s_main.menu, K_ENTER );
+		}
 		if ( MainMenu_UseHubLobby() && hubMenuPlayer >= 1 && hubMenuPlayer <= UI_MaxSplitView() &&
 			( mask & ( 1 << ( hubMenuPlayer - 1 ) ) ) ) {
 			return menu_null_sound;
@@ -401,7 +392,7 @@ static void MainMenu_DrawPlayers( void ) {
 	int i;
 	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
 	int hubMask = (int)trap_Cvar_VariableValue( "padhub_players" );
-	int menuPlayer = MainMenu_MenuPlayer();
+	int menuPlayer = UI_MenuPlayer();
 	qboolean hubConnected = trap_Cvar_VariableValue( "padhub_connected" ) != 0;
 	qboolean hubLobby = MainMenu_UseHubLobby();
 	char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
