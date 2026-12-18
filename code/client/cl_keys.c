@@ -1451,6 +1451,18 @@ Called by CL_KeyEvent to handle a keypress
 */
 void CL_KeyDownEvent( int key, unsigned time, qboolean onlybinds )
 {
+	int controllerPlayer = CL_ControllerKeyPlayer( key );
+
+	if ( controllerPlayer >= 0 && !CL_ControllerProfileAccepted( controllerPlayer ) ) {
+		// Only the UI may inspect a locked controller. The main menu permits
+		// profile cycling and bottom-button acceptance; every binding and all
+		// gameplay/console actions remain blocked.
+		if ( ( Key_GetCatcher() & KEYCATCH_UI ) && uivm && !onlybinds ) {
+			VM_Call( uivm, UI_KEY_EVENT, key, qtrue );
+		}
+		return;
+	}
+
 	keys[key].down = qtrue;
 	keys[key].repeats++;
 	if( keys[key].repeats == 1 && key != K_SCROLLOCK && key != K_KP_NUMLOCK && key != K_CAPSLOCK )
@@ -1550,7 +1562,20 @@ Called by CL_KeyEvent to handle a keyrelease
 */
 void CL_KeyUpEvent( int key, unsigned time, qboolean onlybinds )
 {
+	int controllerPlayer = CL_ControllerKeyPlayer( key );
+
 	keys[key].repeats = 0;
+	if ( controllerPlayer >= 0 && !CL_ControllerProfileAccepted( controllerPlayer ) ) {
+		if ( keys[key].down && key != K_SCROLLOCK && key != K_KP_NUMLOCK && key != K_CAPSLOCK ) {
+			anykeydown--;
+			if ( anykeydown < 0 ) {
+				anykeydown = 0;
+			}
+		}
+		keys[key].down = qfalse;
+		return;
+	}
+
 	keys[key].down = qfalse;
 	if (key != K_SCROLLOCK && key != K_KP_NUMLOCK && key != K_CAPSLOCK)
 		anykeydown--;

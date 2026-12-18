@@ -262,7 +262,7 @@ typedef enum {
 	CG_GETAPIVERSION,	// system reserved
 
 	CG_INIT,
-//	void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView, int clientNum0, int clientNum1, int clientNum2, int clientNum3 )
+//	void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView, int clientNum0, int clientNum1, int clientNum2, int clientNum3, int clientNum4, int clientNum5, int clientNum6, int clientNum7 )
 	// called when the level loads or when the renderer is restarted
 	// all media should be registered at this time
 	// cgame will display loading status by calling SCR_Update, which

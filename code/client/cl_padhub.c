@@ -704,6 +704,9 @@ void CL_PadHubInit( void ) {
 	Cvar_Get( "padhub_players", "0", CVAR_TEMP );
 	Cvar_Get( "padhub_menuPlayer", "-1", CVAR_TEMP );
 	Cvar_Get( "cl_menuPlayer", "0", CVAR_TEMP );
+	// Session-only mask: a local controller is enabled by bottom-button
+	// profile acceptance, not merely by being connected or pressing Start.
+	Cvar_Get( "cl_controllerAccepted", "0", CVAR_TEMP );
 	padhub.started = qtrue;
 }
 

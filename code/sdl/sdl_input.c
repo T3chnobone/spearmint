@@ -976,7 +976,7 @@ static void IN_JoyMove( void )
 				balldx += dx;
 				balldy += dy;
 			}
-			if (balldx || balldy)
+			if ((balldx || balldy) && CL_ControllerProfileAccepted(joy))
 			{
 				// !!! FIXME: is this good for stick balls, or just mice?
 				// Scale like the mouse input...

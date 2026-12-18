@@ -838,6 +838,49 @@ void CL_KeyMove( clientInput_t *ci, usercmd_t *cmd ) {
 
 /*
 =================
+CL_ControllerProfileAccepted
+
+Pad-Hub profiles are accepted by the hub. Local controllers must explicitly
+accept a main-menu profile with the bottom face button. The local mask is
+session-only and remains intact when cl_localClients is reset during connect.
+=================
+*/
+qboolean CL_ControllerProfileAccepted( int localClientNum ) {
+	int accepted;
+
+	if ( localClientNum < 0 || localClientNum >= CL_MAX_SPLITVIEW ) {
+		return qfalse;
+	}
+	if ( Cvar_VariableIntegerValue( "padhub_connected" ) &&
+		Cvar_VariableIntegerValue( "padhub_players" ) ) {
+		accepted = Cvar_VariableIntegerValue( "padhub_players" );
+	} else {
+		accepted = Cvar_VariableIntegerValue( "cl_controllerAccepted" );
+	}
+	return ( accepted & ( 1 << localClientNum ) ) != 0;
+}
+
+/*
+=================
+CL_ControllerKeyPlayer
+=================
+*/
+int CL_ControllerKeyPlayer( int key ) {
+	static const int keyStarts[CL_MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	int i;
+
+	for ( i = 0; i < CL_MAX_SPLITVIEW; i++ ) {
+		if ( key >= keyStarts[i] && key < keyStarts[i] + 32 ) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/*
+=================
 CL_MouseEvent
 =================
 */
@@ -872,6 +915,12 @@ void CL_JoystickEvent( int localClientNum, int axis, int value, int time ) {
 	}
 	if ( axis < 0 || axis >= MAX_JOYSTICK_AXIS ) {
 		Com_Error( ERR_DROP, "CL_JoystickEvent: bad axis %i", axis );
+	}
+	if ( !CL_ControllerProfileAccepted( localClientNum ) ) {
+		// Also clear a previously moving axis when a player leaves or a
+		// Pad-Hub lobby is withdrawn, so movement cannot remain latched.
+		cl.localClients[localClientNum].joystickAxis[axis] = 0;
+		return;
 	}
 	cl.localClients[localClientNum].joystickAxis[axis] = value;
 }

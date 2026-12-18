@@ -338,6 +338,7 @@ extern sfxHandle_t	MenuField_Key( menufield_s* m, int* key );
 extern void MainMenu_Cache( void );
 extern void UI_MainMenu(void);
 extern int UI_MenuPlayer( void );
+extern qboolean UI_ControllerProfileAccepted( int player );
 extern sfxHandle_t MainMenu_Key( int key );
 extern void UI_RegisterCvars( void );
 extern void UI_UpdateCvars( void );

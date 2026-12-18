@@ -892,6 +892,9 @@ void UI_KeyEvent( int key, int down ) {
 		UI_ControllerKey( key, &controllerPlayer, &controllerButton ) ) {
 		int menuPlayer = UI_MenuPlayer();
 
+		if ( !UI_ControllerProfileAccepted( controllerPlayer ) ) {
+			return;
+		}
 		if ( menuPlayer > 0 && controllerPlayer != menuPlayer - 1 ) {
 			return;
 		}

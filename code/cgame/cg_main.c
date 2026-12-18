@@ -43,7 +43,7 @@ int redTeamNameModificationCount = -1;
 int blueTeamNameModificationCount = -1;
 #endif
 
-void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView, int clientNum0, int clientNum1, int clientNum2, int clientNum3 );
+void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView, int clientNum0, int clientNum1, int clientNum2, int clientNum3, int clientNum4, int clientNum5, int clientNum6, int clientNum7 );
 void CG_Shutdown( void );
 static char *CG_VoIPString( int localClientNum );
 
@@ -62,7 +62,7 @@ Q_EXPORT intptr_t vmMain( int command, int arg0, int arg1, int arg2, int arg3, i
 	case CG_GETAPIVERSION:
 		return ( CG_API_MAJOR_VERSION << 16) | ( CG_API_MINOR_VERSION & 0xFFFF );
 	case CG_INIT:
-		CG_Init( arg0, arg1, arg2, arg3, arg4, arg5, arg6 );
+		CG_Init( arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10 );
 		return 0;
 	case CG_SHUTDOWN:
 		CG_Shutdown();
@@ -2129,7 +2129,7 @@ Called after every level change or subsystem restart
 Will perform callbacks to make the loading info screen update.
 =================
 */
-void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView, int clientNum0, int clientNum1, int clientNum2, int clientNum3 ) {
+void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView, int clientNum0, int clientNum1, int clientNum2, int clientNum3, int clientNum4, int clientNum5, int clientNum6, int clientNum7 ) {
 	int	clientNums[MAX_SPLITVIEW];
 	const char	*s;
 	int			i;
@@ -2148,6 +2148,10 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int maxSplitView,
 	clientNums[1] = clientNum1;
 	clientNums[2] = clientNum2;
 	clientNums[3] = clientNum3;
+	clientNums[4] = clientNum4;
+	clientNums[5] = clientNum5;
+	clientNums[6] = clientNum6;
+	clientNums[7] = clientNum7;
 
 	for (i = 0; i < CG_MaxSplitView(); i++) {
 		if (clientNums[i] < 0 || clientNums[i] >= MAX_CLIENTS) {

@@ -523,6 +523,8 @@ typedef struct {
 
 void CL_InitInput(void);
 void CL_ShutdownInput(void);
+qboolean CL_ControllerProfileAccepted( int localClientNum );
+int CL_ControllerKeyPlayer( int key );
 void CL_SendCmd (void);
 void CL_ClearState (void);
 void CL_InitConnection (qboolean clear);

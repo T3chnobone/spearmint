@@ -945,7 +945,8 @@ void CL_InitCGame( void ) {
 	// use the lastExecutedServerCommand instead of the serverCommandSequence
 	// otherwise server commands sent just before a gamestate are dropped
 	VM_Call( cgvm, CG_INIT, clc.serverMessageSequence, clc.lastExecutedServerCommand, CL_MAX_SPLITVIEW,
-			clc.clientNums[0], clc.clientNums[1], clc.clientNums[2], clc.clientNums[3] );
+			clc.clientNums[0], clc.clientNums[1], clc.clientNums[2], clc.clientNums[3],
+			clc.clientNums[4], clc.clientNums[5], clc.clientNums[6], clc.clientNums[7] );
 
 	// entityBaselines and parseEntities are saved across vid_restart
 	if ( !cl.entityBaselines.pointer && !cl.parseEntities.pointer ) {

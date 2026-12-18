@@ -197,10 +197,11 @@ New cvars
   spanning the selected monitors. Monitor detection is available on Windows and
   X11/Xinerama; other platforms use the existing single-display behaviour.
 
-  Without an inherited Pad-Hub lobby, press Start on a controller to claim main
-  menu control. Each player's d-pad selects a profile and the bottom face button
-  joins or updates that slot. Guest is always available; selecting Leave removes
-  that player from the local lobby.
+  Without an inherited Pad-Hub lobby, each player's d-pad selects a profile and
+  the bottom face button joins or updates that slot. A controller is otherwise
+  locked until its player accepts a profile with that button; Start alone never
+  joins a player. Guest is always available. Selecting Leave removes that player
+  and locks the controller again. The first accepted player receives menu control.
 
   Controllers are enabled automatically and assigned to player slots in device
   order without sharing one device between players. Connect controllers before

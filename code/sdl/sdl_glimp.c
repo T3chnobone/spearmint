@@ -125,6 +125,51 @@ static BOOL CALLBACK GLimp_MonitorEnumProc( HMONITOR monitor, HDC dc, LPRECT rec
 	(void)monitor;
 	return TRUE;
 }
+
+static void GLimp_DetectWindowsDisplays( void ) {
+	int windowsCount = GetSystemMetrics( SM_CMONITORS );
+	BOOL enumerated;
+	int i;
+
+	enumerated = EnumDisplayMonitors( NULL, NULL, GLimp_MonitorEnumProc, 0 );
+	if ( enumerated && displayCount == windowsCount ) {
+		return;
+	}
+
+	// Some Windows display stacks can return an incomplete monitor enum,
+	// especially while a remote session or display mode is changing. Resolve
+	// active desktop outputs directly instead of publishing a false count of 1.
+	ri.Printf( PRINT_WARNING, "Monitor enumeration returned %d of %d displays; trying display devices\n",
+		displayCount, windowsCount );
+	displayCount = 0;
+	for ( i = 0; i < MAX_SPLITVIEW; i++ ) {
+		DISPLAY_DEVICEA device;
+		DEVMODEA mode;
+
+		Com_Memset( &device, 0, sizeof( device ) );
+		device.cb = sizeof( device );
+		if ( !EnumDisplayDevicesA( NULL, i, &device, 0 ) ) {
+			break;
+		}
+		if ( !( device.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP ) ||
+			( device.StateFlags & DISPLAY_DEVICE_MIRRORING_DRIVER ) ) {
+			continue;
+		}
+
+		Com_Memset( &mode, 0, sizeof( mode ) );
+		mode.dmSize = sizeof( mode );
+		if ( !EnumDisplaySettingsExA( device.DeviceName, ENUM_CURRENT_SETTINGS, &mode, 0 ) ||
+			!( mode.dmFields & DM_POSITION ) ||
+			!( mode.dmFields & DM_PELSWIDTH ) || !( mode.dmFields & DM_PELSHEIGHT ) ) {
+			continue;
+		}
+		displayRects[displayCount].x = mode.dmPosition.x;
+		displayRects[displayCount].y = mode.dmPosition.y;
+		displayRects[displayCount].width = mode.dmPelsWidth;
+		displayRects[displayCount].height = mode.dmPelsHeight;
+		displayCount++;
+	}
+}
 #elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
 typedef struct _XDisplay GLDisplay;
 typedef struct {
@@ -206,7 +251,7 @@ static void GLimp_DetectDisplays( void ) {
 
 	displayCount = 0;
 #if defined(WIN32) || defined(_WIN32)
-	EnumDisplayMonitors( NULL, NULL, GLimp_MonitorEnumProc, 0 );
+	GLimp_DetectWindowsDisplays();
 #elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
 	GLimp_DetectXineramaDisplays();
 #endif

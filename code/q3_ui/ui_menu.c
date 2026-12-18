@@ -196,6 +196,25 @@ int UI_MenuPlayer( void ) {
 
 /*
 ===============
+UI_ControllerProfileAccepted
+===============
+*/
+qboolean UI_ControllerProfileAccepted( int player ) {
+	int accepted;
+
+	if ( player < 0 || player >= UI_MaxSplitView() ) {
+		return qfalse;
+	}
+	if ( MainMenu_UseHubLobby() ) {
+		accepted = (int)trap_Cvar_VariableValue( "padhub_players" );
+	} else {
+		accepted = (int)trap_Cvar_VariableValue( "cl_controllerAccepted" );
+	}
+	return ( accepted & ( 1 << player ) ) != 0;
+}
+
+/*
+===============
 MainMenu_BuildProfiles
 
 Guest is always first and Leave is always last. Existing local player names
@@ -271,11 +290,13 @@ static void MainMenu_InitPlayers( void ) {
 MainMenu_SelectProfile
 ===============
 */
-static void MainMenu_SelectProfile( int player, const char *profile ) {
+static void MainMenu_SelectProfile( int player, const char *profile, qboolean controllerInput ) {
 	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
+	int acceptedMask = (int)trap_Cvar_VariableValue( "cl_controllerAccepted" );
 
 	if ( !Q_stricmp( profile, "Leave" ) ) {
 		localMask &= ~( 1 << player );
+		acceptedMask &= ~( 1 << player );
 		if ( (int)trap_Cvar_VariableValue( "cl_menuPlayer" ) == player + 1 ) {
 			trap_Cvar_SetValue( "cl_menuPlayer", 0 );
 		}
@@ -283,11 +304,15 @@ static void MainMenu_SelectProfile( int player, const char *profile ) {
 	} else {
 		trap_Cvar_Set( Com_LocalClientCvarName( player, "name" ), profile );
 		localMask |= 1 << player;
+		if ( controllerInput ) {
+			acceptedMask |= 1 << player;
+		}
 		if ( !UI_MenuPlayer() ) {
 			trap_Cvar_SetValue( "cl_menuPlayer", player + 1 );
 		}
 	}
 	trap_Cvar_SetValue( "cl_localClients", localMask );
+	trap_Cvar_SetValue( "cl_controllerAccepted", acceptedMask );
 }
 
 /*
@@ -301,8 +326,9 @@ sfxHandle_t MainMenu_Key( int key ) {
 	int direction = 0;
 	qboolean select = qfalse;
 	qboolean start = qfalse;
+	qboolean controllerInput = UI_ControllerKey( key, &player, &button );
 
-	if ( !UI_ControllerKey( key, &player, &button ) ) {
+	if ( !controllerInput ) {
 		player = -1;
 	}
 
@@ -330,11 +356,20 @@ sfxHandle_t MainMenu_Key( int key ) {
 			direction = 1;
 		} else {
 			int menuPlayer = UI_MenuPlayer();
+			if ( !UI_ControllerProfileAccepted( player ) ) {
+				return menu_null_sound;
+			}
 			if ( menuPlayer > 0 && player != menuPlayer - 1 ) {
 				return menu_null_sound;
 			}
 			return Menu_DefaultKey( &s_main.menu, key );
 		}
+	}
+
+	// Before acceptance, only profile left/right and the bottom face button
+	// are meaningful. In particular, Start cannot join as Guest or open items.
+	if ( controllerInput && !UI_ControllerProfileAccepted( player ) && !select && !direction ) {
+		return menu_null_sound;
 	}
 
 	if ( start ) {
@@ -350,10 +385,7 @@ sfxHandle_t MainMenu_Key( int key ) {
 			return menu_null_sound;
 		}
 		if ( !( mask & ( 1 << player ) ) ) {
-			if ( MainMenu_UseHubLobby() ) {
-				return menu_null_sound;
-			}
-			MainMenu_SelectProfile( player, "Guest" );
+			return menu_null_sound;
 		}
 		trap_Cvar_SetValue( "cl_menuPlayer", player + 1 );
 		return menu_move_sound;
@@ -377,7 +409,7 @@ sfxHandle_t MainMenu_Key( int key ) {
 		if ( s_main.profileCursor[player] < 0 || s_main.profileCursor[player] >= profileCount ) {
 			s_main.profileCursor[player] = 0;
 		}
-		MainMenu_SelectProfile( player, profiles[s_main.profileCursor[player]] );
+		MainMenu_SelectProfile( player, profiles[s_main.profileCursor[player]], controllerInput );
 		return menu_move_sound;
 	}
 	return menu_null_sound;
@@ -402,7 +434,7 @@ static void MainMenu_DrawPlayers( void ) {
 	UI_DrawString( 632, 12, hubConnected ? "PAD-HUB: CONNECTED" : "PAD-HUB: NOT CONNECTED",
 		UI_RIGHT | UI_SMALLFONT | UI_DROPSHADOW, hubConnected ? hubConnectedColor : text_color_disabled );
 	if ( !menuPlayer ) {
-		UI_DrawString( 320, 96, "PRESS START TO BECOME PLAYER ONE", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
+		UI_DrawString( 320, 96, "D-PAD LEFT/RIGHT: PROFILE   BOTTOM BUTTON: JOIN", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
 	} else if ( hubLobby ) {
 		UI_DrawString( 320, 96, va( "PAD-HUB LOBBY - PLAYER %d HAS MENU CONTROL", menuPlayer ),
 			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
