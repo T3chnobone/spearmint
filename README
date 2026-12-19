@@ -214,12 +214,14 @@ New cvars
   activates. Outside the main lobby, only the current menu owner operates shared
   screens. Binding capture still records the original per-player controller key.
 
-  New or unmigrated setups receive these rebindable gameplay defaults without
-  replacing custom bindings: A/Cross jump, B/Circle crouch, X/Square use item,
-  Y/Triangle next weapon, left shoulder previous weapon, right shoulder attack,
-  Back/View scores, Start/Options menu, and right-stick click gesture. Analogue
-  stick input is enabled by default. Resetting controls retains the selected
-  controller and applies these defaults alongside Player 1's keyboard bindings.
+  New or unmigrated setups receive these rebindable XInput gameplay defaults
+  without replacing custom bindings: A/Cross jump, B/Circle crouch, X/Square
+  use item, left shoulder previous weapon, right shoulder next weapon, Windows
+  XInput right trigger attack, left-stick click walk/run, Back/View scores, and
+  Start/Options menu. Analogue stick input is enabled by default. The previous
+  generated layout is migrated once by replacing only its exact old bindings.
+  Resetting controls retains the selected controller and applies these defaults
+  alongside Player 1's keyboard bindings.
 
   The Windows executable is per-monitor DPI aware. Windows compatibility high-DPI
   scaling overrides are not required; clear any old override after updating.

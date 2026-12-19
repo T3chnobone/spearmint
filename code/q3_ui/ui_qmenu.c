@@ -1613,41 +1613,43 @@ Standard SDL 1.2 controller layout: bottom face selects, right face goes
 back, Start activates, and the d-pad/left stick navigates.
 =================
 */
-int UI_ControllerMenuKey( int button ) {
+int UI_ControllerMenuKey( int player, int button ) {
 	switch ( button ) {
 		case 1: // bottom face button
-		case 7: // Start
+		case 8: // Start / Options
 			return K_ENTER;
 		case 2: // right face button
-		case 5: // Back / View
+		case 7: // Back / View
 			return K_ESCAPE;
-		case 12:
-		case 17:
-		case 21:
-		case 25:
-		case 31:
+		case 29: // first hat: up
 			return K_UPARROW;
-		case 13:
-		case 19:
-		case 23:
-		case 27:
-		case 32:
+		case 31: // first hat: down
 			return K_DOWNARROW;
-		case 14:
-		case 20:
-		case 24:
-		case 28:
-		case 29:
+		case 32: // first hat: left
 			return K_LEFTARROW;
-		case 15:
-		case 18:
-		case 22:
-		case 26:
-		case 30:
+		case 30: // first hat: right
 			return K_RIGHTARROW;
 		default:
-			return 0;
+			break;
 	}
+
+	// Player 1's left stick uses the regular arrow keys. Other players have
+	// per-player axis keys, with left X/Y on axes 0 and 1 respectively.
+	if ( player > 0 ) {
+		switch ( button ) {
+			case 19:
+				return K_UPARROW;
+			case 20:
+				return K_DOWNARROW;
+			case 17:
+				return K_LEFTARROW;
+			case 18:
+				return K_RIGHTARROW;
+			default:
+				break;
+		}
+	}
+	return 0;
 }
 
 /*
@@ -1664,7 +1666,7 @@ sfxHandle_t Menu_DefaultKey( menuframework_s *m, int key )
 	int				cursor_prev;
 
 	if ( UI_ControllerKey( key, &controllerPlayer, &controllerButton ) ) {
-		key = UI_ControllerMenuKey( controllerButton );
+		key = UI_ControllerMenuKey( controllerPlayer, controllerButton );
 		if ( !key ) {
 			return 0;
 		}

@@ -1106,16 +1106,23 @@ static int Controls_ControllerDefaultKey( int localClient, int id ) {
 	};
 	int button;
 
+	// Windows XInput right trigger: axis 2, negative direction.
+	if ( id == ID_ATTACK ) {
+		if ( localClient == 0 ) {
+			return K_JOY17;
+		}
+		return keyStarts[localClient] + 20;
+	}
+
 	switch ( id ) {
-		case ID_SHOWSCORES: button = 5; break;  // Back / View
-		case ID_USEITEM:    button = 3; break;  // X / Square
-		case ID_MOVEUP:     button = 1; break;  // A / Cross
-		case ID_MOVEDOWN:   button = 2; break;  // B / Circle
-		case ID_WEAPNEXT:   button = 4; break;  // Y / Triangle
-		case ID_WEAPPREV:   button = 10; break; // left shoulder
-		case ID_ATTACK:     button = 11; break; // right shoulder
-		case ID_GESTURE:    button = 9; break;  // right-stick click
-		case ID_TOGGLEMENU: button = 7; break;  // Start / Options
+		case ID_SHOWSCORES: button = 7; break; // Back / View
+		case ID_USEITEM:    button = 3; break; // X / Square
+		case ID_SPEED:      button = 9; break; // left-stick click
+		case ID_MOVEUP:     button = 1; break; // A / Cross
+		case ID_MOVEDOWN:   button = 2; break; // B / Circle
+		case ID_WEAPPREV:   button = 5; break; // left shoulder
+		case ID_WEAPNEXT:   button = 6; break; // right shoulder
+		case ID_TOGGLEMENU: button = 8; break; // Start / Options
 		default: return -1;
 	}
 

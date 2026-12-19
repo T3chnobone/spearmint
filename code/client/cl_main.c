@@ -3581,52 +3581,122 @@ static void CL_GenerateQKey(void)
 
 /*
 ====================
-CL_InitControllerDefaults
-
-Install a playable controller layout once, without replacing existing custom
-bindings. Keep the action table in sync with the controls menu defaults.
+CL_ControllerButtonKey
 ====================
 */
-static void CL_InitControllerDefaults( void ) {
+static int CL_ControllerButtonKey( int localClient, int button ) {
 	static const int keyStarts[CL_MAX_SPLITVIEW] = {
 		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
 	};
+
+	return keyStarts[localClient] + button - 1;
+}
+
+/*
+====================
+CL_ControllerTriggerKey
+
+Windows XInput combines both triggers on axis 2. The right trigger is the
+negative direction. Player 1 uses arrow keys for its first two analogue axes,
+so its axis-key numbering differs from the other local clients.
+====================
+*/
+static int CL_ControllerTriggerKey( int localClient ) {
+	if ( localClient == 0 ) {
+		return K_JOY17;
+	}
+	return CL_ControllerButtonKey( localClient, 21 );
+}
+
+/*
+====================
+CL_InitControllerDefaults
+
+Install the imported XInput layout without replacing existing custom bindings.
+Version 1 used incorrect raw button numbers, so migrate only bindings which
+still exactly match that generated layout. Keep this in sync with the controls
+menu defaults.
+====================
+*/
+static void CL_InitControllerDefaults( void ) {
 	static const struct {
 		const char *command;
 		int button;
 	} defaultBinds[] = {
-		{ "+scores",    5 },  // Back / View
+		{ "+scores",    7 },  // Back / View
 		{ "+button2",   3 },  // X / Square: use item
+		{ "+speed",     9 },  // left-stick click: walk / run
 		{ "+moveup",    1 },  // A / Cross: jump
 		{ "+movedown",  2 },  // B / Circle: crouch
-		{ "weapnext",   4 },  // Y / Triangle
-		{ "weapprev",   10 }, // left shoulder
-		{ "+attack",    11 }, // right shoulder
-		{ "+button3",   9 },  // right-stick click: gesture
-		{ "togglemenu", 7 }   // Start / Options
+		{ "weapprev",   5 },  // left shoulder
+		{ "weapnext",   6 },  // right shoulder
+		{ "+attack",    0 },  // Windows XInput right trigger
+		{ "togglemenu", 8 }   // Start / Options
+	};
+	static const struct {
+		const char *command;
+		int button;
+	} versionOneBinds[] = {
+		{ "+scores",    5 },
+		{ "+button2",   3 },
+		{ "+moveup",    1 },
+		{ "+movedown",  2 },
+		{ "weapnext",   4 },
+		{ "weapprev",   10 },
+		{ "+attack",    11 },
+		{ "+button3",   9 },
+		{ "togglemenu", 7 }
 	};
 	qboolean installDefaults;
+	qboolean migrateDefaults;
+	int defaultsVersion;
 	int localClient;
 	int i;
 
 	installDefaults = Cvar_Flags( "cl_controllerDefaults" ) == (int)CVAR_NONEXISTENT;
-	Cvar_Get( "cl_controllerDefaults", "1", CVAR_ARCHIVE );
-	if ( !installDefaults ) {
+	defaultsVersion = installDefaults ? 0 : Cvar_VariableIntegerValue( "cl_controllerDefaults" );
+	if ( !installDefaults && defaultsVersion >= 2 ) {
 		return;
 	}
+	migrateDefaults = !installDefaults && defaultsVersion == 1;
+	Cvar_Get( "cl_controllerDefaults", "2", CVAR_ARCHIVE );
+	Cvar_Set( "cl_controllerDefaults", "2" );
 
 	for ( localClient = 0; localClient < CL_MAX_SPLITVIEW; localClient++ ) {
-		// Use analogue stick axes directly instead of requiring digital binds.
-		Cvar_Set( Com_LocalClientCvarName( localClient, "in_joystickUseAnalog" ), "1" );
+		// Analogue input defaults to enabled in IN_Init. Preserve an explicit
+		// user's digital-axis setting while installing the new button bindings.
+
+		// The old default treated the combined XInput trigger axis as vertical
+		// movement. Disable only that exact old setting, not a custom axis setup.
+		if ( ( installDefaults &&
+			Cvar_Flags( Com_LocalClientCvarName( localClient, "j_up" ) ) == (int)CVAR_NONEXISTENT ) ||
+			( Cvar_VariableIntegerValue( Com_LocalClientCvarName( localClient, "j_up" ) ) == 1 &&
+			( Cvar_Flags( Com_LocalClientCvarName( localClient, "j_up_axis" ) ) == (int)CVAR_NONEXISTENT ||
+			Cvar_VariableIntegerValue( Com_LocalClientCvarName( localClient, "j_up_axis" ) ) == 2 ) ) ) {
+			Cvar_Set( Com_LocalClientCvarName( localClient, "j_up" ), "0" );
+		}
+
+		if ( migrateDefaults ) {
+			for ( i = 0; i < ARRAY_LEN(versionOneBinds); i++ ) {
+				const char *command = Com_LocalClientCvarName( localClient, versionOneBinds[i].command );
+				int key = CL_ControllerButtonKey( localClient, versionOneBinds[i].button );
+				const char *binding = Key_GetBinding( key );
+
+				if ( binding && !Q_stricmp( binding, command ) ) {
+					Key_SetBinding( key, "" );
+				}
+			}
+		}
 
 		for ( i = 0; i < ARRAY_LEN(defaultBinds); i++ ) {
 			const char *command = Com_LocalClientCvarName( localClient, defaultBinds[i].command );
 			const char *existingBinding;
 			qboolean hasControllerBind = qfalse;
 			int button;
+			int key;
 
-			for ( button = 0; button < 32; button++ ) {
-				const char *binding = Key_GetBinding( keyStarts[localClient] + button );
+			for ( button = 1; button <= 32; button++ ) {
+				const char *binding = Key_GetBinding( CL_ControllerButtonKey( localClient, button ) );
 				if ( binding && binding[0] && !Q_stricmp( binding, command ) ) {
 					hasControllerBind = qtrue;
 					break;
@@ -3636,13 +3706,15 @@ static void CL_InitControllerDefaults( void ) {
 				continue;
 			}
 
-			// Never replace another action already assigned to the default button.
-			command = Com_LocalClientCvarName( localClient, defaultBinds[i].command );
-			existingBinding = Key_GetBinding( keyStarts[localClient] + defaultBinds[i].button - 1 );
+			key = defaultBinds[i].button ? CL_ControllerButtonKey( localClient, defaultBinds[i].button ) :
+				CL_ControllerTriggerKey( localClient );
+
+			// Never replace another action already assigned to the default key.
+			existingBinding = Key_GetBinding( key );
 			if ( existingBinding && existingBinding[0] ) {
 				continue;
 			}
-			Key_SetBinding( keyStarts[localClient] + defaultBinds[i].button - 1, command );
+			Key_SetBinding( key, command );
 		}
 	}
 }
@@ -3754,7 +3826,7 @@ void CL_Init( void ) {
 		j_yaw[i] =          Cvar_Get (Com_LocalClientCvarName(i, "j_yaw"),          "-0.022", CVAR_ARCHIVE);
 		j_forward[i] =      Cvar_Get (Com_LocalClientCvarName(i, "j_forward"),      "-0.25", CVAR_ARCHIVE);
 		j_side[i] =         Cvar_Get (Com_LocalClientCvarName(i, "j_side"),         "0.25", CVAR_ARCHIVE);
-		j_up[i] = 	        Cvar_Get (Com_LocalClientCvarName(i, "j_up"),           "1", CVAR_ARCHIVE);
+		j_up[i] = 	        Cvar_Get (Com_LocalClientCvarName(i, "j_up"),           "0", CVAR_ARCHIVE);
 
 		j_pitch_axis[i] =   Cvar_Get (Com_LocalClientCvarName(i, "j_pitch_axis"),   "3", CVAR_ARCHIVE);
 		j_yaw_axis[i] =     Cvar_Get (Com_LocalClientCvarName(i, "j_yaw_axis"),     "4", CVAR_ARCHIVE);

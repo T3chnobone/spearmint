@@ -285,7 +285,7 @@ extern void			Menu_SetCursor( menuframework_s *s, int cursor );
 extern void			Menu_SetCursorToItem( menuframework_s *m, void* ptr );
 extern sfxHandle_t	Menu_DefaultKey( menuframework_s *s, int key );
 extern qboolean		UI_ControllerKey( int key, int *player, int *button );
-extern int			UI_ControllerMenuKey( int button );
+extern int			UI_ControllerMenuKey( int player, int button );
 extern void			Bitmap_Init( menubitmap_s *b );
 extern void			Bitmap_Draw( menubitmap_s *b );
 extern void			ScrollList_Draw( menulist_s *l );

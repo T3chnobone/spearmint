@@ -347,13 +347,13 @@ sfxHandle_t MainMenu_Key( int key ) {
 			return Menu_DefaultKey( &s_main.menu, key );
 		}
 	} else {
-		if ( button == 7 || button == 8 || button == 10 ) {
+		if ( button == 8 ) {
 			start = qtrue;
 		} else if ( button == 1 ) {
 			select = qtrue;
-		} else if ( button == 14 || button == 20 || button == 24 || button == 28 || button == 29 ) {
+		} else if ( button == 32 || ( player > 0 && button == 17 ) ) {
 			direction = -1;
-		} else if ( button == 15 || button == 18 || button == 22 || button == 26 || button == 30 ) {
+		} else if ( button == 30 || ( player > 0 && button == 18 ) ) {
 			direction = 1;
 		} else {
 			int menuPlayer = UI_MenuPlayer();

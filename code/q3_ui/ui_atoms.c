@@ -905,7 +905,7 @@ void UI_KeyEvent( int key, int down ) {
 		// Keep raw per-player key codes while the controls screen is capturing
 		// a new binding; everywhere else use consistent controller navigation.
 		if ( !Controls_WantsBindKeys() ) {
-			key = UI_ControllerMenuKey( controllerButton );
+			key = UI_ControllerMenuKey( controllerPlayer, controllerButton );
 			if ( !key ) {
 				return;
 			}

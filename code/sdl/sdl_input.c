@@ -1110,6 +1110,15 @@ static void IN_JoyMove( void )
 					
 					if( f < in_joystickThreshold[joy]->value ) axis = 0;
 
+#ifdef _WIN32
+					// XInput combines the triggers on axis 2. Keep analogue
+					// reporting, but also expose right-trigger presses as the
+					// negative axis key so the imported attack binding works.
+					if ( i == 2 && axis < 0 ) {
+						axes |= ( 1 << ( i * 2 ) );
+					}
+#endif
+
 					if ( axis != stick_state[joy].oldaaxes[i] )
 					{
 						Com_QueueEvent( 0, SE_JOYSTICK_AXIS + joy, i, axis, 0, NULL );
