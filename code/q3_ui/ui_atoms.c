@@ -895,11 +895,10 @@ void UI_KeyEvent( int key, int down ) {
 		if ( !UI_ControllerProfileAccepted( controllerPlayer ) ) {
 			return;
 		}
-		if ( menuPlayer > 0 && controllerPlayer != menuPlayer - 1 ) {
+		if ( menuPlayer != controllerPlayer + 1 ) {
+			// Accepted players never claim shared menus implicitly. Local
+			// ownership comes only from the main-menu join sequence.
 			return;
-		}
-		if ( !menuPlayer ) {
-			trap_Cvar_SetValue( "cl_menuPlayer", controllerPlayer + 1 );
 		}
 
 		// Keep raw per-player key codes while the controls screen is capturing
@@ -932,8 +931,8 @@ void UI_MouseEvent( int localClientNum, int dx, int dy )
 	menucommon_s*	m;
 	float			biasScaled = uis.bias / uis.xscale;
 
-	if (localClientNum != 0) {
-		// q3_ui currently only supports one cursor
+	if (localClientNum != 0 && localClientNum != UI_MenuPlayer() - 1) {
+		// One shared cursor: the physical mouse or the owning controller.
 		return;
 	}
 

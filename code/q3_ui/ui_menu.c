@@ -77,6 +77,7 @@ typedef struct {
 	qhandle_t		bannerModel;
 	playerInfo_t	players[MAX_SPLITVIEW];
 	int				profileCursor[MAX_SPLITVIEW];
+	int				joinPending;
 } mainmenu_t;
 
 
@@ -325,95 +326,69 @@ sfxHandle_t MainMenu_Key( int key ) {
 	int button = 0;
 	int player;
 	int direction = 0;
-	qboolean select = qfalse;
-	qboolean start = qfalse;
 	qboolean controllerInput = UI_ControllerKey( key, &player, &button );
+	qboolean accepted;
+	qboolean pending;
 
 	if ( !controllerInput ) {
-		player = -1;
+		// The physical mouse and keyboard do not claim a controller lobby slot.
+		return Menu_DefaultKey( &s_main.menu, key );
 	}
 
-	if ( player < 0 ) {
-		if ( key == K_LEFTARROW ) {
-			player = 0;
-			direction = -1;
-		} else if ( key == K_RIGHTARROW ) {
-			player = 0;
-			direction = 1;
-		} else if ( key == K_KP_ENTER ) {
-			player = 0;
-			select = qtrue;
-		} else {
-			return Menu_DefaultKey( &s_main.menu, key );
-		}
-	} else {
-		if ( button == 8 ) {
-			start = qtrue;
-		} else if ( button == 1 ) {
-			select = qtrue;
-		} else if ( button == 32 || ( player == 0 && button == 13 ) || ( player > 0 && button == 17 ) ) {
-			direction = -1;
-		} else if ( button == 30 || ( player == 0 && button == 14 ) || ( player > 0 && button == 18 ) ) {
-			direction = 1;
-		} else {
-			int menuPlayer = UI_MenuPlayer();
-			if ( !UI_ControllerProfileAccepted( player ) ) {
-				return menu_null_sound;
-			}
-			if ( menuPlayer > 0 && player != menuPlayer - 1 ) {
-				return menu_null_sound;
-			}
-			return Menu_DefaultKey( &s_main.menu, key );
-		}
-	}
-
-	// Before acceptance, only profile left/right and the bottom face button
-	// are meaningful. In particular, Start cannot join as Guest or open items.
-	if ( controllerInput && !UI_ControllerProfileAccepted( player ) && !select && !direction ) {
-		return menu_null_sound;
-	}
-
-	if ( start ) {
-		int hubMenuPlayer = (int)trap_Cvar_VariableValue( "padhub_menuPlayer" );
-		int mask = MainMenu_UseHubLobby() ? (int)trap_Cvar_VariableValue( "padhub_players" ) :
-			(int)trap_Cvar_VariableValue( "cl_localClients" );
-
-		if ( UI_MenuPlayer() == player + 1 ) {
-			return Menu_DefaultKey( &s_main.menu, K_ENTER );
-		}
-		if ( MainMenu_UseHubLobby() && hubMenuPlayer >= 1 && hubMenuPlayer <= UI_MaxSplitView() &&
-			( mask & ( 1 << ( hubMenuPlayer - 1 ) ) ) ) {
-			return menu_null_sound;
-		}
-		if ( !( mask & ( 1 << player ) ) ) {
-			return menu_null_sound;
-		}
-		trap_Cvar_SetValue( "cl_menuPlayer", player + 1 );
-		return menu_move_sound;
-	}
-
-	// Inherited lobby names are read-only. Local slots remain editable whenever
-	// Pad-Hub is absent or has not supplied a lobby.
+	accepted = UI_ControllerProfileAccepted( player );
 	if ( MainMenu_UseHubLobby() ) {
+		// Hub profiles and ownership remain inherited and read-only.
+		if ( !accepted || UI_MenuPlayer() != player + 1 ) {
+			return menu_null_sound;
+		}
+		return Menu_DefaultKey( &s_main.menu, key );
+	}
+
+	if ( button == 32 || ( player == 0 && button == 13 ) || ( player > 0 && button == 17 ) ) {
+		direction = -1;
+	} else if ( button == 30 || ( player == 0 && button == 14 ) || ( player > 0 && button == 18 ) ) {
+		direction = 1;
+	}
+
+	pending = ( s_main.joinPending & ( 1 << player ) ) != 0;
+	if ( button == 8 ) {
+		// Start only arms local profile selection. It never joins a player
+		// by itself or activates a menu item. Owners can reopen selection to
+		// change profiles or choose Leave.
+		s_main.joinPending |= 1 << player;
+		return menu_move_sound;
+	}
+
+	if ( pending ) {
+		if ( direction ) {
+			char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+			int profileCount = MainMenu_BuildProfiles( profiles );
+			s_main.profileCursor[player] = ( s_main.profileCursor[player] + direction + profileCount ) % profileCount;
+			return menu_move_sound;
+		}
+		if ( button == 1 ) {
+			char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+			int profileCount = MainMenu_BuildProfiles( profiles );
+			if ( s_main.profileCursor[player] < 0 || s_main.profileCursor[player] >= profileCount ) {
+				s_main.profileCursor[player] = 0;
+			}
+			MainMenu_SelectProfile( player, profiles[s_main.profileCursor[player]], qtrue );
+			s_main.joinPending &= ~( 1 << player );
+			return menu_move_sound;
+		}
+		if ( button == 2 || button == 7 ) {
+			s_main.joinPending &= ~( 1 << player );
+			return menu_out_sound;
+		}
 		return menu_null_sound;
 	}
 
-	if ( direction ) {
-		char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
-		int profileCount = MainMenu_BuildProfiles( profiles );
-		s_main.profileCursor[player] = ( s_main.profileCursor[player] + direction + profileCount ) % profileCount;
-		return menu_move_sound;
+	// No controller may operate shared menu items until it has accepted a
+	// local profile and become the owner through the sequence above.
+	if ( !accepted || UI_MenuPlayer() != player + 1 ) {
+		return menu_null_sound;
 	}
-	if ( select ) {
-		char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
-		int profileCount = MainMenu_BuildProfiles( profiles );
-		if ( s_main.profileCursor[player] < 0 || s_main.profileCursor[player] >= profileCount ) {
-			s_main.profileCursor[player] = 0;
-		}
-		MainMenu_SelectProfile( player, profiles[s_main.profileCursor[player]], controllerInput );
-		return menu_move_sound;
-	}
-	return menu_null_sound;
+	return Menu_DefaultKey( &s_main.menu, key );
 }
 
 /*
@@ -441,12 +416,12 @@ static void MainMenu_DrawPlayers( void ) {
 	UI_DrawString( 632, 12, va( "%s: %s", hubName, hubConnected ? "CONNECTED" : "NOT CONNECTED" ),
 		UI_RIGHT | UI_SMALLFONT | UI_DROPSHADOW, hubConnected ? hubConnectedColor : text_color_disabled );
 	if ( !menuPlayer ) {
-		UI_DrawString( 320, 96, "D-PAD LEFT/RIGHT: PROFILE   BOTTOM BUTTON: JOIN", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
+		UI_DrawString( 320, 96, "START: JOIN   LEFT/RIGHT: PROFILE   BOTTOM BUTTON: ACCEPT", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
 	} else if ( hubLobby ) {
 		UI_DrawString( 320, 96, va( "%s LOBBY - PLAYER %d HAS MENU CONTROL", hubName, menuPlayer ),
 			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
 	} else {
-		UI_DrawString( 320, 96, "D-PAD LEFT/RIGHT: PROFILE   BOTTOM BUTTON: SELECT",
+		UI_DrawString( 320, 96, "RIGHT STICK: CURSOR   BOTTOM BUTTON / LEFT CLICK: SELECT",
 			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
 	}
 
@@ -478,8 +453,13 @@ static void MainMenu_DrawPlayers( void ) {
 			Q_strncpyz( name, profiles[s_main.profileCursor[i]], sizeof( name ) );
 		}
 
+		if ( s_main.joinPending & ( 1 << i ) ) {
+			color = color_yellow;
+		}
 		if ( menuPlayer == i + 1 ) {
 			Com_sprintf( slot, sizeof( slot ), "P%d MENU", i + 1 );
+		} else if ( s_main.joinPending & ( 1 << i ) ) {
+			Com_sprintf( slot, sizeof( slot ), "P%d JOIN", i + 1 );
 		} else {
 			Com_sprintf( slot, sizeof( slot ), "P%d", i + 1 );
 		}

@@ -1609,60 +1609,23 @@ qboolean UI_ControllerKey( int key, int *player, int *button ) {
 =================
 UI_ControllerMenuKey
 
-Standard SDL 1.2 controller layout: bottom face selects, right face goes
-back, Start activates, and the d-pad/left stick navigates.
+The right stick moves the mouse cursor. Bottom face selects, while the right
+face button or Back goes back. Start and directional keys do not activate or
+navigate shared menu items.
 =================
 */
 int UI_ControllerMenuKey( int player, int button ) {
+	(void)player;
+
 	switch ( button ) {
-		case 1: // bottom face button
-		case 8: // Start / Options
+		case 1: // bottom face button selects the item under the cursor
 			return K_ENTER;
 		case 2: // right face button
 		case 7: // Back / View
 			return K_ESCAPE;
-		case 29: // first hat: up
-			return K_UPARROW;
-		case 31: // first hat: down
-			return K_DOWNARROW;
-		case 32: // first hat: left
-			return K_LEFTARROW;
-		case 30: // first hat: right
-			return K_RIGHTARROW;
 		default:
-			break;
+			return 0;
 	}
-
-	// Left X/Y use axes 0 and 1. Player 1 reserves JOY13-16 for these
-	// directions; other players use JOY17-20.
-	if ( player == 0 ) {
-		switch ( button ) {
-			case 15:
-				return K_UPARROW;
-			case 16:
-				return K_DOWNARROW;
-			case 13:
-				return K_LEFTARROW;
-			case 14:
-				return K_RIGHTARROW;
-			default:
-				break;
-		}
-	} else {
-		switch ( button ) {
-			case 19:
-				return K_UPARROW;
-			case 20:
-				return K_DOWNARROW;
-			case 17:
-				return K_LEFTARROW;
-			case 18:
-				return K_RIGHTARROW;
-			default:
-				break;
-		}
-	}
-	return 0;
 }
 
 /*
@@ -1768,7 +1731,6 @@ sfxHandle_t Menu_DefaultKey( menuframework_s *m, int key )
 			break;
 
 		case K_MOUSE1:
-		case K_MOUSE3:
 			if (item)
 				if ((item->flags & QMF_HASMOUSEFOCUS) && !(item->flags & (QMF_GRAYED|QMF_INACTIVE)))
 					return (Menu_ActivateItem( m, item ));

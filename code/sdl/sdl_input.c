@@ -930,6 +930,39 @@ static void IN_ShutdownJoystick( void )
 
 /*
 ===============
+IN_ControllerOwnsMenu
+
+Mirror UI_MenuPlayer without allowing controller motion to assign ownership.
+===============
+*/
+static qboolean IN_ControllerOwnsMenu( int joy )
+{
+	int mask;
+	int menuPlayer;
+	qboolean hubLobby;
+
+	if ( !CL_ControllerProfileAccepted( joy ) ) {
+		return qfalse;
+	}
+
+	hubLobby = Cvar_VariableIntegerValue( "padhub_connected" ) != 0 &&
+		Cvar_VariableIntegerValue( "padhub_players" ) != 0;
+	mask = Cvar_VariableIntegerValue( hubLobby ? "padhub_players" : "cl_localClients" );
+
+	menuPlayer = Cvar_VariableIntegerValue( "padhub_menuPlayer" );
+	if ( menuPlayer >= 1 && menuPlayer <= CL_MAX_SPLITVIEW && ( mask & ( 1 << ( menuPlayer - 1 ) ) ) ) {
+		return menuPlayer == joy + 1;
+	}
+
+	menuPlayer = Cvar_VariableIntegerValue( "cl_menuPlayer" );
+	if ( menuPlayer >= 1 && menuPlayer <= CL_MAX_SPLITVIEW && ( mask & ( 1 << ( menuPlayer - 1 ) ) ) ) {
+		return menuPlayer == joy + 1;
+	}
+	return qfalse;
+}
+
+/*
+===============
 IN_JoyMove
 ===============
 */
@@ -1139,6 +1172,21 @@ static void IN_JoyMove( void )
 						axes |= ( 1 << ( ( i * 2 ) + 1 ) );
 					}
 				}
+			}
+		}
+
+		// The Windows XInput right stick uses axes 3 (Y) and 4 (X).
+		// Feed continuous owner-only motion to the shared UI cursor in both
+		// digital-binding and analogue gameplay modes.
+		if ( total > 4 && ( Key_GetCatcher() & KEYCATCH_UI ) && IN_ControllerOwnsMenu( joy ) ) {
+			int cursorX = SDL_JoystickGetAxis( stick[joy], 4 );
+			int cursorY = SDL_JoystickGetAxis( stick[joy], 3 );
+			int deadZone = (int)( 32767.0f * in_joystickThreshold[joy]->value );
+
+			if ( abs( cursorX ) < deadZone ) cursorX = 0;
+			if ( abs( cursorY ) < deadZone ) cursorY = 0;
+			if ( cursorX || cursorY ) {
+				Com_QueueEvent( 0, SE_MOUSE + joy, cursorX / 2048, cursorY / 2048, 0, NULL );
 			}
 		}
 
