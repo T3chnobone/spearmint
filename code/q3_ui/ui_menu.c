@@ -57,7 +57,8 @@ MAIN MENU
 #define MAIN_MENU_PLAYER_HEIGHT		64
 #define MAIN_MENU_PROFILE_LENGTH	16
 #define MAIN_MENU_HUB_NAME_LENGTH	48
-#define MAIN_MENU_MAX_PROFILES		(MAX_SPLITVIEW + 2)
+#define MAIN_MENU_PROFILE_HISTORY	16
+#define MAIN_MENU_MAX_PROFILES		(MAIN_MENU_PROFILE_HISTORY + 2)
 
 
 typedef struct {
@@ -217,35 +218,142 @@ qboolean UI_ControllerProfileAccepted( int player ) {
 
 /*
 ===============
+MainMenu_CleanProfile
+
+Profile names are stored in a pipe-separated archived cvar. Remove color codes,
+controls, separators, and surrounding spaces before comparing or saving them.
+===============
+*/
+static void MainMenu_CleanProfile( const char *source, char *dest ) {
+	char *read;
+	char *write;
+
+	Q_strncpyz( dest, source, MAIN_MENU_PROFILE_LENGTH );
+	Q_CleanStr( dest );
+	read = write = dest;
+	while ( *read ) {
+		unsigned char c = *read++;
+		if ( c >= 32 && c != 127 && c != '|' ) {
+			*write++ = c;
+		}
+	}
+	*write = '\0';
+
+	while ( *dest == ' ' ) {
+		memmove( dest, dest + 1, strlen( dest ) );
+	}
+	write = dest + strlen( dest );
+	while ( write > dest && write[-1] == ' ' ) {
+		*--write = '\0';
+	}
+}
+
+/*
+===============
+MainMenu_AddProfile
+===============
+*/
+static void MainMenu_AddProfile(
+	char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH],
+	int *count, int limit, const char *name ) {
+	char cleaned[MAIN_MENU_PROFILE_LENGTH];
+	int i;
+
+	if ( *count >= limit ) {
+		return;
+	}
+	MainMenu_CleanProfile( name, cleaned );
+	if ( !cleaned[0] || !Q_stricmp( cleaned, "Guest" ) || !Q_stricmp( cleaned, "Leave" ) ) {
+		return;
+	}
+	for ( i = 0; i < *count; i++ ) {
+		if ( !Q_stricmp( profiles[i], cleaned ) ) {
+			return;
+		}
+	}
+	Q_strncpyz( profiles[*count], cleaned, MAIN_MENU_PROFILE_LENGTH );
+	( *count )++;
+}
+
+/*
+===============
+MainMenu_RememberProfile
+
+Keep the most recently accepted local profiles, newest first. Pad-Hub profile
+changes never call this function, so inherited names are not archived locally.
+===============
+*/
+static void MainMenu_RememberProfile( const char *profile ) {
+	char archived[MAX_CVAR_VALUE_STRING];
+	char updated[MAX_CVAR_VALUE_STRING] = "";
+	char recent[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
+	char cleaned[MAIN_MENU_PROFILE_LENGTH];
+	char *cursor;
+	int count = 0;
+	int i;
+
+	MainMenu_CleanProfile( profile, cleaned );
+	if ( !cleaned[0] || !Q_stricmp( cleaned, "Guest" ) || !Q_stricmp( cleaned, "Leave" ) ) {
+		return;
+	}
+	MainMenu_AddProfile( recent, &count, MAIN_MENU_PROFILE_HISTORY, cleaned );
+
+	trap_Cvar_VariableStringBuffer( "ui_recentProfiles", archived, sizeof( archived ) );
+	cursor = archived;
+	while ( cursor && *cursor ) {
+		char *separator = strchr( cursor, '|' );
+		if ( separator ) {
+			*separator = '\0';
+		}
+		MainMenu_AddProfile( recent, &count, MAIN_MENU_PROFILE_HISTORY, cursor );
+		cursor = separator ? separator + 1 : NULL;
+	}
+
+	for ( i = 0; i < count; i++ ) {
+		if ( i ) {
+			Q_strcat( updated, sizeof( updated ), "|" );
+		}
+		Q_strcat( updated, sizeof( updated ), recent[i] );
+	}
+	trap_Cvar_Set( "ui_recentProfiles", updated );
+}
+
+/*
+===============
 MainMenu_BuildProfiles
 
-Guest is always first and Leave is always last. Existing local player names
-provide additional profiles without requiring a separate profile database.
+Guest is always first and Leave is always last. Recently used local profiles
+are followed by any legacy player names which are not already in the history.
 ===============
 */
 static int MainMenu_BuildProfiles( char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH] ) {
+	char archived[MAX_CVAR_VALUE_STRING];
+	char *cursor;
 	int count = 1;
-	int i, j;
+	int historyCount = 0;
+	int i;
 
 	Q_strncpyz( profiles[0], "Guest", MAIN_MENU_PROFILE_LENGTH );
-	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
-		char name[MAIN_MENU_PROFILE_LENGTH];
-		qboolean duplicate = qfalse;
+	trap_Cvar_VariableStringBuffer( "ui_recentProfiles", archived, sizeof( archived ) );
+	cursor = archived;
+	while ( cursor && *cursor && historyCount < MAIN_MENU_PROFILE_HISTORY ) {
+		char *separator = strchr( cursor, '|' );
+		int oldCount = count;
 
+		if ( separator ) {
+			*separator = '\0';
+		}
+		MainMenu_AddProfile( profiles, &count, MAIN_MENU_MAX_PROFILES - 1, cursor );
+		if ( count != oldCount ) {
+			historyCount++;
+		}
+		cursor = separator ? separator + 1 : NULL;
+	}
+
+	for ( i = 0; i < UI_MaxSplitView(); i++ ) {
+		char name[MAX_CVAR_VALUE_STRING];
 		trap_Cvar_VariableStringBuffer( Com_LocalClientCvarName( i, "name" ), name, sizeof( name ) );
-		Q_CleanStr( name );
-		if ( !name[0] || !Q_stricmp( name, "Guest" ) || !Q_stricmp( name, "Leave" ) ) {
-			continue;
-		}
-		for ( j = 1; j < count; j++ ) {
-			if ( !Q_stricmp( profiles[j], name ) ) {
-				duplicate = qtrue;
-				break;
-			}
-		}
-		if ( !duplicate && count < MAIN_MENU_MAX_PROFILES - 1 ) {
-			Q_strncpyz( profiles[count++], name, MAIN_MENU_PROFILE_LENGTH );
-		}
+		MainMenu_AddProfile( profiles, &count, MAIN_MENU_MAX_PROFILES - 1, name );
 	}
 	Q_strncpyz( profiles[count++], "Leave", MAIN_MENU_PROFILE_LENGTH );
 	return count;
@@ -304,6 +412,7 @@ static void MainMenu_SelectProfile( int player, const char *profile, qboolean co
 		}
 		s_main.profileCursor[player] = 0;
 	} else {
+		MainMenu_RememberProfile( profile );
 		trap_Cvar_Set( Com_LocalClientCvarName( player, "name" ), profile );
 		localMask |= 1 << player;
 		if ( controllerInput ) {

@@ -1617,7 +1617,14 @@ void CL_KeyDownEvent( int key, unsigned time, qboolean onlybinds )
 	} else if ( Key_GetCatcher( ) & KEYCATCH_UI ) {
 		if ( uivm && ( !onlybinds || VM_Call( uivm, UI_WANTSBINDKEYS ) ) ) {
 			VM_Call( uivm, UI_KEY_EVENT, key, qtrue );
-		} 
+			if ( controllerPlayer >= 0 ) {
+				// A controller key handled by the UI must not also execute its
+				// gameplay binding. In particular, Start arms profile selection in
+				// the main menu; running its togglemenu binding immediately closed
+				// the menu and cleared the pending join for accepted controllers.
+				return;
+			}
+		}
 	} else if ( Key_GetCatcher( ) & KEYCATCH_CGAME ) {
 		if ( cgvm && ( !onlybinds || VM_Call( cgvm, CG_WANTSBINDKEYS ) ) ) {
 			VM_Call( cgvm, CG_KEY_EVENT, key, qtrue );
