@@ -351,9 +351,9 @@ sfxHandle_t MainMenu_Key( int key ) {
 			start = qtrue;
 		} else if ( button == 1 ) {
 			select = qtrue;
-		} else if ( button == 32 || ( player > 0 && button == 17 ) ) {
+		} else if ( button == 32 || ( player == 0 && button == 13 ) || ( player > 0 && button == 17 ) ) {
 			direction = -1;
-		} else if ( button == 30 || ( player > 0 && button == 18 ) ) {
+		} else if ( button == 30 || ( player == 0 && button == 14 ) || ( player > 0 && button == 18 ) ) {
 			direction = 1;
 		} else {
 			int menuPlayer = UI_MenuPlayer();

@@ -1633,9 +1633,22 @@ int UI_ControllerMenuKey( int player, int button ) {
 			break;
 	}
 
-	// Player 1's left stick uses the regular arrow keys. Other players have
-	// per-player axis keys, with left X/Y on axes 0 and 1 respectively.
-	if ( player > 0 ) {
+	// Left X/Y use axes 0 and 1. Player 1 reserves JOY13-16 for these
+	// directions; other players use JOY17-20.
+	if ( player == 0 ) {
+		switch ( button ) {
+			case 15:
+				return K_UPARROW;
+			case 16:
+				return K_DOWNARROW;
+			case 13:
+				return K_LEFTARROW;
+			case 14:
+				return K_RIGHTARROW;
+			default:
+				break;
+		}
+	} else {
 		switch ( button ) {
 			case 19:
 				return K_UPARROW;

@@ -1028,6 +1028,84 @@ qboolean Key_IsDown( int keynum ) {
 
 /*
 ===================
+Key_ControllerAxisKey
+
+Match the digital axis keys emitted by sdl_input.c.
+===================
+*/
+static int Key_ControllerAxisKey( int player, int axis, qboolean positive ) {
+	static const int keyStarts[CL_MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	if ( player == 0 ) {
+		return K_JOY1 + 12 + axis * 2 + ( positive ? 1 : 0 );
+	}
+	return keyStarts[player] + 16 + axis * 2 + ( positive ? 1 : 0 );
+}
+
+/*
+===================
+Key_ControllerNameToKeynum
+
+Accept the named XInput bindings used by the uploaded CFG. An optional 2-8
+prefix selects another local player, for example 2JOY_RIGHTTRIGGER.
+===================
+*/
+static int Key_ControllerNameToKeynum( char *str ) {
+	static const int keyStarts[CL_MAX_SPLITVIEW] = {
+		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
+	};
+	static const struct {
+		const char *name;
+		int axis;
+		qboolean positive;
+	} axisNames[] = {
+		{ "RIGHTTRIGGER",       2, qfalse },
+		{ "LEFTSTICK_UP",       1, qfalse },
+		{ "LEFTSTICK_RIGHT",    0, qtrue  },
+		{ "LEFTSTICK_DOWN",     1, qtrue  },
+		{ "LEFTSTICK_LEFT",     0, qfalse },
+		{ "RIGHTSTICK_UP",      3, qfalse },
+		{ "RIGHTSTICK_RIGHT",   4, qtrue  },
+		{ "RIGHTSTICK_DOWN",    3, qtrue  },
+		{ "RIGHTSTICK_LEFT",    4, qfalse }
+	};
+	const char *name = str;
+	int player = 0;
+	int button = -1;
+	int i;
+
+	if ( name[0] >= '2' && name[0] <= '8' ) {
+		player = name[0] - '1';
+		name++;
+	}
+	if ( Q_stricmpn( name, "JOY_", 4 ) ) {
+		return -1;
+	}
+	name += 4;
+
+	if ( !Q_stricmp( name, "A" ) ) button = 1;
+	else if ( !Q_stricmp( name, "B" ) ) button = 2;
+	else if ( !Q_stricmp( name, "X" ) ) button = 3;
+	else if ( !Q_stricmp( name, "LEFTSHOULDER" ) ) button = 5;
+	else if ( !Q_stricmp( name, "RIGHTSHOULDER" ) ) button = 6;
+	else if ( !Q_stricmp( name, "BACK" ) ) button = 7;
+	else if ( !Q_stricmp( name, "START" ) ) button = 8;
+	else if ( !Q_stricmp( name, "LEFTSTICK" ) ) button = 9;
+
+	if ( button >= 0 ) {
+		return keyStarts[player] + button - 1;
+	}
+	for ( i = 0; i < ARRAY_LEN(axisNames); i++ ) {
+		if ( !Q_stricmp( name, axisNames[i].name ) ) {
+			return Key_ControllerAxisKey( player, axisNames[i].axis, axisNames[i].positive );
+		}
+	}
+	return -1;
+}
+
+/*
+===================
 Key_StringToKeynum
 
 Returns a key number to be used to index keys[] by looking at
@@ -1041,6 +1119,7 @@ to be configured even if they don't have defined names.
 */
 int Key_StringToKeynum( char *str ) {
 	keyname_t	*kn;
+	int			controllerKey;
 	
 	if ( !str || !str[0] ) {
 		return -1;
@@ -1056,6 +1135,11 @@ int Key_StringToKeynum( char *str ) {
 		if ( n >= 0 ) {
 			return n;
 		}
+	}
+
+	controllerKey = Key_ControllerNameToKeynum( str );
+	if ( controllerKey >= 0 ) {
+		return controllerKey;
 	}
 
 	// scan for a text match

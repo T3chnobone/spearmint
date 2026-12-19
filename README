@@ -218,16 +218,18 @@ New cvars
   without replacing custom bindings: A/Cross jump, B/Circle crouch, X/Square
   use item, left shoulder previous weapon, right shoulder next weapon, Windows
   XInput right trigger attack, left-stick click walk/run, Back/View scores, and
-  Start/Options menu. Analogue stick input is enabled by default. The previous
-  generated layout is migrated once by replacing only its exact old bindings.
-  Resetting controls retains the selected controller and applies these defaults
-  alongside Player 1's keyboard bindings.
+  Start/Options menu. Digital stick-direction bindings match baseq3/xinput.cfg,
+  which is loaded directly for Player 1 on new installations. The same named
+  keys accept a 2-8 prefix for other players. Previous generated layouts are
+  migrated once by replacing only their exact old bindings. Resetting controls
+  retains the selected controller and applies these defaults alongside Player
+  1's keyboard bindings.
 
   The Windows executable is per-monitor DPI aware. Windows compatibility high-DPI
   scaling overrides are not required; clear any old override after updating.
 
   in_joystickUseAnalog              - Use analogue joystick axis events directly
-                                      instead of translating them to keys (default 1)
+                                      instead of translating them to keys (default 0)
 
   j_forward                         - Joystick analogue to m_forward,
                                       for forward movement speed/direction.

@@ -3594,58 +3594,74 @@ static int CL_ControllerButtonKey( int localClient, int button ) {
 
 /*
 ====================
-CL_ControllerTriggerKey
+CL_ControllerAxisKey
 
-Windows XInput combines both triggers on axis 2. The right trigger is the
-negative direction. Player 1 uses arrow keys for its first two analogue axes,
-so its axis-key numbering differs from the other local clients.
+Match the digital axis keys emitted by sdl_input.c. Player 1 reserves JOY13-16
+for its first two axes; the other local clients start their axis keys at JOY17.
 ====================
 */
-static int CL_ControllerTriggerKey( int localClient ) {
+static int CL_ControllerAxisKey( int localClient, int axis, qboolean positive ) {
 	if ( localClient == 0 ) {
-		return K_JOY17;
+		return K_JOY1 + 12 + axis * 2 + ( positive ? 1 : 0 );
 	}
-	return CL_ControllerButtonKey( localClient, 21 );
+	return CL_ControllerButtonKey( localClient, 17 + axis * 2 + ( positive ? 1 : 0 ) );
 }
 
 /*
 ====================
 CL_InitControllerDefaults
 
-Install the imported XInput layout without replacing existing custom bindings.
-Version 1 used incorrect raw button numbers, so migrate only bindings which
-still exactly match that generated layout. Keep this in sync with the controls
-menu defaults.
+Install the uploaded XInput CFG layout without replacing existing custom
+bindings. Versions 1 and 2 are migrated only where bindings still exactly match
+those generated layouts. Keep this in sync with the controls menu defaults.
 ====================
 */
 static void CL_InitControllerDefaults( void ) {
-	static const struct {
+	static const struct controllerBind_s {
 		const char *command;
 		int button;
+		int axis;
+		qboolean positive;
 	} defaultBinds[] = {
-		{ "+scores",    7 },  // Back / View
-		{ "+button2",   3 },  // X / Square: use item
-		{ "+speed",     9 },  // left-stick click: walk / run
-		{ "+moveup",    1 },  // A / Cross: jump
-		{ "+movedown",  2 },  // B / Circle: crouch
-		{ "weapprev",   5 },  // left shoulder
-		{ "weapnext",   6 },  // right shoulder
-		{ "+attack",    0 },  // Windows XInput right trigger
-		{ "togglemenu", 8 }   // Start / Options
+		{ "+moveup",    1, -1, qfalse }, // A / Cross
+		{ "+movedown",  2, -1, qfalse }, // B / Circle
+		{ "+button2",   3, -1, qfalse }, // X / Square: use item
+		{ "+scores",    7, -1, qfalse }, // Back / View
+		{ "togglemenu", 8, -1, qfalse }, // Start / Options
+		{ "weapprev",   5, -1, qfalse }, // left shoulder
+		{ "weapnext",   6, -1, qfalse }, // right shoulder
+		{ "+attack",    0,  2, qfalse }, // Windows XInput right trigger
+		{ "+speed",     9, -1, qfalse }, // left-stick click: walk / run
+		{ "+forward",   0,  1, qfalse }, // left stick up
+		{ "+moveright", 0,  0, qtrue  }, // left stick right
+		{ "+back",      0,  1, qtrue  }, // left stick down
+		{ "+moveleft",  0,  0, qfalse }, // left stick left
+		{ "+lookup",    0,  3, qfalse }, // right stick up
+		{ "+right",     0,  4, qtrue  }, // right stick right
+		{ "+lookdown",  0,  3, qtrue  }, // right stick down
+		{ "+left",      0,  4, qfalse }  // right stick left
 	};
-	static const struct {
-		const char *command;
-		int button;
-	} versionOneBinds[] = {
-		{ "+scores",    5 },
-		{ "+button2",   3 },
-		{ "+moveup",    1 },
-		{ "+movedown",  2 },
-		{ "weapnext",   4 },
-		{ "weapprev",   10 },
-		{ "+attack",    11 },
-		{ "+button3",   9 },
-		{ "togglemenu", 7 }
+	static const struct controllerBind_s versionOneBinds[] = {
+		{ "+scores",    5, -1, qfalse },
+		{ "+button2",   3, -1, qfalse },
+		{ "+moveup",    1, -1, qfalse },
+		{ "+movedown",  2, -1, qfalse },
+		{ "weapnext",   4, -1, qfalse },
+		{ "weapprev",   10, -1, qfalse },
+		{ "+attack",    11, -1, qfalse },
+		{ "+button3",   9, -1, qfalse },
+		{ "togglemenu", 7, -1, qfalse }
+	};
+	static const struct controllerBind_s versionTwoBinds[] = {
+		{ "+scores",    7, -1, qfalse },
+		{ "+button2",   3, -1, qfalse },
+		{ "+speed",     9, -1, qfalse },
+		{ "+moveup",    1, -1, qfalse },
+		{ "+movedown",  2, -1, qfalse },
+		{ "weapprev",   5, -1, qfalse },
+		{ "weapnext",   6, -1, qfalse },
+		{ "+attack",    0,  2, qfalse },
+		{ "togglemenu", 8, -1, qfalse }
 	};
 	qboolean installDefaults;
 	qboolean migrateDefaults;
@@ -3655,16 +3671,24 @@ static void CL_InitControllerDefaults( void ) {
 
 	installDefaults = Cvar_Flags( "cl_controllerDefaults" ) == (int)CVAR_NONEXISTENT;
 	defaultsVersion = installDefaults ? 0 : Cvar_VariableIntegerValue( "cl_controllerDefaults" );
-	if ( !installDefaults && defaultsVersion >= 2 ) {
+	if ( !installDefaults && defaultsVersion >= 3 ) {
 		return;
 	}
-	migrateDefaults = !installDefaults && defaultsVersion == 1;
-	Cvar_Get( "cl_controllerDefaults", "2", CVAR_ARCHIVE );
-	Cvar_Set( "cl_controllerDefaults", "2" );
+	migrateDefaults = !installDefaults && ( defaultsVersion == 1 || defaultsVersion == 2 );
+	Cvar_Get( "cl_controllerDefaults", "3", CVAR_ARCHIVE );
+	Cvar_Set( "cl_controllerDefaults", "3" );
+
+	if ( installDefaults ) {
+		// Load the uploaded CFG's controller section directly for Player 1.
+		Cbuf_ExecuteText( EXEC_NOW, "exec xinput.cfg\n" );
+	}
 
 	for ( localClient = 0; localClient < CL_MAX_SPLITVIEW; localClient++ ) {
-		// Analogue input defaults to enabled in IN_Init. Preserve an explicit
-		// user's digital-axis setting while installing the new button bindings.
+		// The uploaded CFG uses digital stick-direction bindings.
+		if ( installDefaults ||
+			( migrateDefaults && Cvar_VariableIntegerValue( Com_LocalClientCvarName( localClient, "in_joystickUseAnalog" ) ) == 1 ) ) {
+			Cvar_Set( Com_LocalClientCvarName( localClient, "in_joystickUseAnalog" ), "0" );
+		}
 
 		// The old default treated the combined XInput trigger axis as vertical
 		// movement. Disable only that exact old setting, not a custom axis setup.
@@ -3677,9 +3701,13 @@ static void CL_InitControllerDefaults( void ) {
 		}
 
 		if ( migrateDefaults ) {
-			for ( i = 0; i < ARRAY_LEN(versionOneBinds); i++ ) {
-				const char *command = Com_LocalClientCvarName( localClient, versionOneBinds[i].command );
-				int key = CL_ControllerButtonKey( localClient, versionOneBinds[i].button );
+			const struct controllerBind_s *oldBinds = defaultsVersion == 1 ? versionOneBinds : versionTwoBinds;
+			int oldBindCount = defaultsVersion == 1 ? ARRAY_LEN(versionOneBinds) : ARRAY_LEN(versionTwoBinds);
+
+			for ( i = 0; i < oldBindCount; i++ ) {
+				const char *command = Com_LocalClientCvarName( localClient, oldBinds[i].command );
+				int key = oldBinds[i].axis >= 0 ? CL_ControllerAxisKey( localClient, oldBinds[i].axis, oldBinds[i].positive ) :
+					CL_ControllerButtonKey( localClient, oldBinds[i].button );
 				const char *binding = Key_GetBinding( key );
 
 				if ( binding && !Q_stricmp( binding, command ) ) {
@@ -3706,8 +3734,8 @@ static void CL_InitControllerDefaults( void ) {
 				continue;
 			}
 
-			key = defaultBinds[i].button ? CL_ControllerButtonKey( localClient, defaultBinds[i].button ) :
-				CL_ControllerTriggerKey( localClient );
+			key = defaultBinds[i].axis >= 0 ? CL_ControllerAxisKey( localClient, defaultBinds[i].axis, defaultBinds[i].positive ) :
+				CL_ControllerButtonKey( localClient, defaultBinds[i].button );
 
 			// Never replace another action already assigned to the default key.
 			existingBinding = Key_GetBinding( key );

@@ -604,8 +604,8 @@ static int joyKeyStart[CL_MAX_SPLITVIEW] = {
 static int joy_keys[CL_MAX_SPLITVIEW][16] = {
 	// Client 1
 	{
-		K_LEFTARROW, K_RIGHTARROW,
-		K_UPARROW, K_DOWNARROW,
+		K_JOY13, K_JOY14,
+		K_JOY15, K_JOY16,
 		K_JOY17, K_JOY18,
 		K_JOY19, K_JOY20,
 		K_JOY21, K_JOY22,
@@ -1371,7 +1371,7 @@ void IN_Init( void )
 		in_joystickNo[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickNo"), defaultJoystickNo, CVAR_ARCHIVE );
 		in_joystickDebug[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickDebug"), "0", CVAR_TEMP );
 		in_joystickThreshold[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickThreshold"), "0.15", CVAR_ARCHIVE );
-		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "1", CVAR_ARCHIVE );
+		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "0", CVAR_ARCHIVE );
 
 		if (legacyDisabled && !in_joystick[i]->integer) {
 			Cvar_Set( Com_LocalClientCvarName(i, "in_joystick"), "1" );

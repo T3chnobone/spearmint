@@ -1105,13 +1105,26 @@ static int Controls_ControllerDefaultKey( int localClient, int id ) {
 		K_JOY1, K_2JOY1, K_3JOY1, K_4JOY1, K_5JOY1, K_6JOY1, K_7JOY1, K_8JOY1
 	};
 	int button;
+	int axis = -1;
+	qboolean positive = qfalse;
 
-	// Windows XInput right trigger: axis 2, negative direction.
-	if ( id == ID_ATTACK ) {
+	switch ( id ) {
+		case ID_ATTACK:    axis = 2; break; // Windows XInput right trigger
+		case ID_FORWARD:   axis = 1; break;
+		case ID_MOVERIGHT: axis = 0; positive = qtrue; break;
+		case ID_BACKPEDAL: axis = 1; positive = qtrue; break;
+		case ID_MOVELEFT:  axis = 0; break;
+		case ID_LOOKUP:    axis = 3; break;
+		case ID_RIGHT:     axis = 4; positive = qtrue; break;
+		case ID_LOOKDOWN:  axis = 3; positive = qtrue; break;
+		case ID_LEFT:      axis = 4; break;
+		default: break;
+	}
+	if ( axis >= 0 ) {
 		if ( localClient == 0 ) {
-			return K_JOY17;
+			return K_JOY1 + 12 + axis * 2 + ( positive ? 1 : 0 );
 		}
-		return keyStarts[localClient] + 20;
+		return keyStarts[localClient] + 16 + axis * 2 + ( positive ? 1 : 0 );
 	}
 
 	switch ( id ) {

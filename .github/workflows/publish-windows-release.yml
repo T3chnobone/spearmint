@@ -67,11 +67,13 @@ jobs:
           test -f "$build_dir/renderer_opengl1_x86.dll"
           test -f "$qvm_dir/baseq3/vm/ui.qvm"
           test -f "$qvm_dir/missionpack/vm/ui.qvm"
+          test -f baseq3/xinput.cfg
 
           mkdir --parents "$package_dir/baseq3" "$package_dir/missionpack" "$sdl_dir"
           cp "$build_dir"/*.exe "$build_dir"/*.dll "$package_dir/"
           cp --recursive "$qvm_dir/baseq3/vm" "$package_dir/baseq3/"
           cp --recursive "$qvm_dir/missionpack/vm" "$package_dir/missionpack/"
+          cp baseq3/xinput.cfg "$package_dir/baseq3/"
           cp README COPYING.txt "$package_dir/"
 
           curl --fail --location --retry 2 \
