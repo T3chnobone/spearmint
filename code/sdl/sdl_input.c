@@ -59,6 +59,9 @@ static cvar_t *in_keyboardDebug     = NULL;
 
 static SDL_Joystick *stick[MAX_SPLITVIEW];
 
+#define IN_JOYSTICK_RESCAN_INTERVAL 2000
+static int joystickRescanTime = 0;
+
 static qboolean mouseAvailable = qfalse;
 static qboolean mouseActive = qfalse;
 static qboolean keyRepeatEnabled = qfalse;
@@ -807,6 +810,10 @@ static void IN_InitJoystick( void )
 	qboolean joyEnabled = qfalse;
 	qboolean alreadyAssigned = qfalse;
 
+	// SDL 1.2 caches its device list until the joystick subsystem restarts.
+	// If no device could be opened, IN_CheckJoystickHotplug retries later.
+	joystickRescanTime = Sys_Milliseconds() + IN_JOYSTICK_RESCAN_INTERVAL;
+
 	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
 		if (stick[i] != NULL)
 			SDL_JoystickClose(stick[i]);
@@ -926,6 +933,45 @@ static void IN_ShutdownJoystick( void )
 	}
 
 	SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
+}
+
+/*
+===============
+IN_CheckJoystickHotplug
+
+SDL 1.2 has no hotplug events and SDL_NumJoysticks keeps returning the list
+created by subsystem initialization. Retry only while no joystick is open so
+automatic rediscovery cannot reset controls that are already in use.
+===============
+*/
+static void IN_CheckJoystickHotplug( void )
+{
+	int i;
+	int now;
+	qboolean joyEnabled = qfalse;
+
+	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
+		if (stick[i] != NULL) {
+			return;
+		}
+		if (in_joystick[i]->integer) {
+			joyEnabled = qtrue;
+		}
+	}
+
+	if (!joyEnabled) {
+		return;
+	}
+
+	now = Sys_Milliseconds();
+	if (joystickRescanTime > now) {
+		return;
+	}
+	joystickRescanTime = now + IN_JOYSTICK_RESCAN_INTERVAL;
+
+	Com_DPrintf("Rescanning for connected joysticks...\n");
+	IN_ShutdownJoystick();
+	IN_InitJoystick();
 }
 
 /*
@@ -1324,6 +1370,7 @@ void IN_Frame( void )
 	qboolean cursorShowing;
 	int x, y;
 
+	IN_CheckJoystickHotplug( );
 	IN_JoyMove( );
 	IN_ProcessEvents( );
 

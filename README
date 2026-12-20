@@ -216,10 +216,12 @@ New cvars
   local profile selections.
 
   Controllers are enabled automatically and assigned to player slots in device
-  order without sharing one device between players. Connect controllers before
-  starting the game. After plugging in or changing a controller, run in_restart
-  from the console or restart the game. The joystick selection menu can still
-  assign a specific device or disable joystick input for a player.
+  order without sharing one device between players. If no controller is open,
+  the game retries detection every two seconds, including when a pad is connected
+  after startup. This retry never closes a working controller and respects an
+  explicit None selection. To add or replace a device while another controller is
+  already open, run in_restart from the console or restart the game. The joystick
+  selection menu can still assign a specific device or disable input for a player.
 
   Shared menus use one cursor, moved by the physical mouse or the current menu
   owner's right stick. Bottom face or left mouse selects; right face, Back, or
