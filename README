@@ -229,7 +229,10 @@ New cvars
   On Windows, if SDL 1.2 exposes no devices, up to four native XInput controllers
   are detected directly. They use the same named bindings, trigger axes, d-pad,
   profile acceptance, and right-stick cursor controls without duplicating SDL
-  devices.
+  devices. SDL DualShock 4 controllers identified as Wireless Controller, PS4,
+  or DualShock 4 use normalized controls: Cross/Circle/Square/Triangle match
+  A/B/X/Y, Share is Back, Options is Start, and the analog sticks and triggers
+  use the same axes as XInput. R2 cannot masquerade as Start in the lobby.
 
   Shared menus use one cursor, moved by the physical mouse or the current menu
   owner's right stick. Bottom face or left mouse selects; right face, Back, or

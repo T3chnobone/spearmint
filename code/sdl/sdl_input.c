@@ -63,6 +63,7 @@ Suite 120, Rockville, Maryland 20850 USA.
 static cvar_t *in_keyboardDebug     = NULL;
 
 static SDL_Joystick *stick[MAX_SPLITVIEW];
+static qboolean stickPlayStationLayout[MAX_SPLITVIEW];
 
 #define IN_JOYSTICK_RESCAN_INTERVAL 2000
 static int joystickRescanTime = 0;
@@ -947,11 +948,62 @@ static int IN_XInputHat( int device )
 }
 #endif
 
+/*
+===============
+IN_PlayStationControllerName
+
+SDL 1.2 exposes DualShock 4 controllers through their raw DirectInput layout.
+Detect the names used by Sony's Windows driver without changing other SDL pads.
+===============
+*/
+static qboolean IN_PlayStationControllerName( const char *name )
+{
+	if (!name) {
+		return qfalse;
+	}
+	return Q_stristr(name, "wireless controller") != NULL ||
+		Q_stristr(name, "dualshock 4") != NULL ||
+		Q_stristr(name, "ps4") != NULL ||
+		Q_stristr(name, "playstation 4") != NULL;
+}
+
+static int IN_PlayStationTrigger( int value )
+{
+	// SDL's DirectInput triggers run from released -32768 to pressed 32767.
+	return (value + 32768) >> 8;
+}
+
+static int IN_PlayStationAxis( SDL_Joystick *joystick, int axis )
+{
+	switch (axis) {
+	case 0: return SDL_JoystickGetAxis(joystick, 0); // left X
+	case 1: return SDL_JoystickGetAxis(joystick, 1); // left Y, negative up
+	case 2: // combined triggers, right trigger negative like XInput
+		return (IN_PlayStationTrigger(SDL_JoystickGetAxis(joystick, 3)) -
+			IN_PlayStationTrigger(SDL_JoystickGetAxis(joystick, 4))) * 128;
+	case 3: return SDL_JoystickGetAxis(joystick, 5); // right Y, negative up
+	case 4: return SDL_JoystickGetAxis(joystick, 2); // right X
+	default: return 0;
+	}
+}
+
+static int IN_PlayStationButton( int button )
+{
+	// Normalized A/B/X/Y, shoulders, Back/Start and stick clicks to raw DS4.
+	static const Uint8 buttonMap[] = { 1, 2, 0, 3, 4, 5, 8, 9, 10, 11 };
+
+	if (button < 0 || button >= ARRAY_LEN(buttonMap)) {
+		return -1;
+	}
+	return buttonMap[button];
+}
+
 static int IN_JoystickNumButtons( int joy )
 {
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return 10;
 #endif
+	if (stickPlayStationLayout[joy]) return 10;
 	return SDL_JoystickNumButtons(stick[joy]);
 }
 
@@ -968,6 +1020,7 @@ static int IN_JoystickNumAxes( int joy )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return 5;
 #endif
+	if (stickPlayStationLayout[joy]) return 5;
 	return SDL_JoystickNumAxes(stick[joy]);
 }
 
@@ -984,6 +1037,10 @@ static int IN_JoystickGetButton( int joy, int button )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return IN_XInputButton(in_xinputDevice[joy], button);
 #endif
+	if (stickPlayStationLayout[joy]) {
+		button = IN_PlayStationButton(button);
+		if (button < 0) return 0;
+	}
 	return SDL_JoystickGetButton(stick[joy], button);
 }
 
@@ -1000,6 +1057,7 @@ static int IN_JoystickGetAxis( int joy, int axis )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return IN_XInputAxis(in_xinputDevice[joy], axis);
 #endif
+	if (stickPlayStationLayout[joy]) return IN_PlayStationAxis(stick[joy], axis);
 	return SDL_JoystickGetAxis(stick[joy], axis);
 }
 
@@ -1033,6 +1091,7 @@ static void IN_InitJoystick( void )
 			SDL_JoystickClose(stick[i]);
 
 		stick[i] = NULL;
+		stickPlayStationLayout[i] = qfalse;
 		memset(&stick_state[i], '\0', sizeof (stick_state[i]));
 
 		if( in_joystick[i]->integer ) {
@@ -1150,7 +1209,13 @@ static void IN_InitJoystick( void )
 			continue;
 		}
 
+#ifdef _WIN32
+		stickPlayStationLayout[i] = IN_PlayStationControllerName(SDL_JoystickName(device));
+#endif
 		Com_Printf( "Joystick %d opened for player %d: %s\n", device, i+1, SDL_JoystickName(device) );
+		if (stickPlayStationLayout[i]) {
+			Com_DPrintf("Using PlayStation button and axis layout (Options is Start).\n");
+		}
 		Com_DPrintf( "Axes:       %d\n", SDL_JoystickNumAxes(stick[i]) );
 		Com_DPrintf( "Hats:       %d\n", SDL_JoystickNumHats(stick[i]) );
 		Com_DPrintf( "Buttons:    %d\n", SDL_JoystickNumButtons(stick[i]) );
@@ -1175,6 +1240,7 @@ static void IN_ShutdownJoystick( void )
 			SDL_JoystickClose(stick[i]);
 			stick[i] = NULL;
 		}
+		stickPlayStationLayout[i] = qfalse;
 	}
 #ifdef _WIN32
 	IN_XInputReset();
