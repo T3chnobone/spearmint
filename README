@@ -83,6 +83,14 @@ Windows setup from the latest GitHub release
   Desktop and Start Menu shortcuts are created without requiring administrator
   access.
 
+  The Windows Setup menu includes CHECK FOR UPDATE. It compares the running build
+  with Spearmint-Latest.json in the GitHub latest release. When a newer build is
+  available, confirming RESTART AND UPDATE downloads the fixed release updater,
+  closes Spearmint, replaces only the game payload, preserves PK3 assets, settings,
+  shortcuts, and launch arguments, then starts the updated game. The game ZIP is
+  not downloaded and no files are installed until the confirmation is accepted. The update checker
+  uses HTTPS and does not require GitHub credentials.
+
   Optional command-line parameters:
     powershell.exe -ExecutionPolicy Bypass -File .\Setup-Spearmint.ps1 `
       -InstallDir "C:\Games\Spearmint" -AssetsDir "C:\Quake III Arena" -NoLaunch

@@ -55,6 +55,7 @@ SETUP MENU
 #define ID_SAVE					15
 #define ID_DEFAULTS				16
 #define ID_BACK					17
+#define ID_UPDATE				18
 
 
 typedef struct {
@@ -67,10 +68,12 @@ typedef struct {
 	menutext_s		setupcontrols;
 	menutext_s		setupsystem;
 	menutext_s		game;
+	menutext_s		update;
 //	menutext_s		load;
 //	menutext_s		save;
 	menutext_s		defaults;
 	menubitmap_s	back;
+	qboolean		updatePrompt;
 } setupMenuInfo_t;
 
 static setupMenuInfo_t	setupMenuInfo;
@@ -99,6 +102,37 @@ Setup_ResetDefaults_Draw
 static void Setup_ResetDefaults_Draw( void ) {
 	UI_DrawProportionalString( SCREEN_WIDTH/2, 356 + PROP_HEIGHT * 0, "WARNING: This will reset *ALL*", UI_CENTER|UI_SMALLFONT, color_yellow );
 	UI_DrawProportionalString( SCREEN_WIDTH/2, 356 + PROP_HEIGHT * 1, "options to their default values.", UI_CENTER|UI_SMALLFONT, color_yellow );
+}
+
+
+/*
+=================
+Setup_Update_Action
+=================
+*/
+static void Setup_Update_Action( qboolean result ) {
+	if ( result ) {
+		trap_Cmd_ExecuteText( EXEC_APPEND, "applyupdate\n" );
+	} else {
+		// Do not reopen the confirmation every frame after the user declines.
+		trap_Cvar_Set( "cl_updateAvailable", "0" );
+	}
+}
+
+
+/*
+=================
+Setup_Update_Draw
+=================
+*/
+static void Setup_Update_Draw( void ) {
+	char version[128];
+
+	trap_Cvar_VariableStringBuffer( "cl_updateVersion", version, sizeof( version ) );
+	UI_DrawProportionalString( SCREEN_WIDTH / 2, 326, va( "NEW BUILD: %s", version ),
+		UI_CENTER | UI_SMALLFONT, color_yellow );
+	UI_DrawProportionalString( SCREEN_WIDTH / 2, 350,
+		"Your Quake III assets and settings will be preserved.", UI_CENTER | UI_SMALLFONT, color_white );
 }
 
 
@@ -137,6 +171,11 @@ static void UI_SetupMenu_Event( void *ptr, int event ) {
 //		UI_SaveConfigMenu();
 //		break;
 
+	case ID_UPDATE:
+		setupMenuInfo.updatePrompt = qfalse;
+		trap_Cmd_ExecuteText( EXEC_APPEND, "checkupdate\n" );
+		break;
+
 	case ID_DEFAULTS:
 		UI_ConfirmMenu( "SET TO DEFAULTS?", Setup_ResetDefaults_Draw, Setup_ResetDefaults_Action );
 		break;
@@ -144,6 +183,39 @@ static void UI_SetupMenu_Event( void *ptr, int event ) {
 	case ID_BACK:
 		UI_PopMenu();
 		break;
+	}
+}
+
+
+/*
+===============
+UI_SetupMenu_Draw
+===============
+*/
+static void UI_SetupMenu_Draw( void ) {
+	char status[192];
+	char error[192];
+	float *color = color_white;
+
+	if ( trap_Cvar_VariableValue( "cl_updateAvailable" ) && !setupMenuInfo.updatePrompt ) {
+		setupMenuInfo.updatePrompt = qtrue;
+		UI_ConfirmMenu( "RESTART AND UPDATE?", Setup_Update_Draw, Setup_Update_Action );
+		return;
+	}
+
+	Menu_Draw( &setupMenuInfo.menu );
+	trap_Cvar_VariableStringBuffer( "cl_updateStatus", status, sizeof( status ) );
+	trap_Cvar_VariableStringBuffer( "cl_updateError", error, sizeof( error ) );
+	if ( trap_Cvar_VariableValue( "cl_updateChecking" ) ) {
+		color = color_yellow;
+	} else if ( error[0] ) {
+		color = color_red;
+	}
+	if ( status[0] ) {
+		UI_DrawString( 320, 394, status, UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color );
+	}
+	if ( error[0] ) {
+		UI_DrawString( 320, 414, error, UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_red );
 	}
 }
 
@@ -162,6 +234,7 @@ static void UI_SetupMenu_Init( void ) {
 	memset( &setupMenuInfo, 0, sizeof(setupMenuInfo) );
 	setupMenuInfo.menu.wrapAround = qtrue;
 	setupMenuInfo.menu.fullscreen = qtrue;
+	setupMenuInfo.menu.draw = UI_SetupMenu_Draw;
 
 	setupMenuInfo.banner.generic.type				= MTYPE_BTEXT;
 	setupMenuInfo.banner.generic.x					= 320;
@@ -187,9 +260,9 @@ static void UI_SetupMenu_Init( void ) {
 	setupMenuInfo.framer.height  					= 334;
 
 	if( !trap_Cvar_VariableValue( "cl_paused" ) ) {
-		numItems = 5; // 7
+		numItems = 6; // 8
 	} else {
-		numItems = 4;
+		numItems = 5;
 	}
 
 	y = (SCREEN_HEIGHT - numItems*SETUP_MENU_VERTICAL_SPACING) / 2;
@@ -235,6 +308,17 @@ static void UI_SetupMenu_Init( void ) {
 	setupMenuInfo.game.string						= "GAME OPTIONS";
 	setupMenuInfo.game.color						= color_red;
 	setupMenuInfo.game.style						= UI_CENTER;
+
+	y += SETUP_MENU_VERTICAL_SPACING;
+	setupMenuInfo.update.generic.type				= MTYPE_PTEXT;
+	setupMenuInfo.update.generic.flags				= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
+	setupMenuInfo.update.generic.x					= 320;
+	setupMenuInfo.update.generic.y					= y;
+	setupMenuInfo.update.generic.id					= ID_UPDATE;
+	setupMenuInfo.update.generic.callback			= UI_SetupMenu_Event;
+	setupMenuInfo.update.string						= "CHECK FOR UPDATE";
+	setupMenuInfo.update.color						= color_red;
+	setupMenuInfo.update.style						= UI_CENTER;
 
 	if( !trap_Cvar_VariableValue( "cl_paused" ) ) {
 #if 0
@@ -291,6 +375,7 @@ static void UI_SetupMenu_Init( void ) {
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.setupcontrols );
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.setupsystem );
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.game );
+	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.update );
 	if( !trap_Cvar_VariableValue( "cl_paused" ) ) {
 //		Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.load );
 //		Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.save );

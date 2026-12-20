@@ -3008,6 +3008,7 @@ void CL_Frame ( int msec ) {
 	}
 
 	CL_PadHubFrame();
+	CL_UpdateFrame();
 
 #ifdef USE_CURL
 	if(clc.downloadCURLM) {
@@ -3977,6 +3978,7 @@ void CL_Init( void ) {
 	Cvar_Get( "cl_guid", "", CVAR_USERINFO | CVAR_ROM );
 	CL_UpdateGUID( NULL, 0 );
 	CL_PadHubInit();
+	CL_UpdateInit();
 
 	Com_Printf( "----- Client Initialization Complete -----\n" );
 }

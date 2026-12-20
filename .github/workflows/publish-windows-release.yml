@@ -69,6 +69,9 @@ jobs:
           test -f "$qvm_dir/missionpack/vm/ui.qvm"
           test -f baseq3/xinput.cfg
 
+          version="1.36_GIT_$(git show -s --pretty=format:%h-%ad --date=short "$GITHUB_SHA")"
+          printf '{"schema":1,"version":"%s","commit":"%s"}\n' "$version" "$GITHUB_SHA" > Spearmint-Latest.json
+
           mkdir --parents "$package_dir/baseq3" "$package_dir/missionpack" "$sdl_dir"
           cp "$build_dir"/*.exe "$build_dir"/*.dll "$package_dir/"
           cp --recursive "$qvm_dir/baseq3/vm" "$package_dir/baseq3/"
@@ -99,6 +102,8 @@ jobs:
 
           This build includes eight-player splitscreen, Pad-Hub lobby integration, and optional multi-display splitscreen. Physical multi-monitor testing is still recommended on your own hardware.
 
+          Use **Setup → Check for Update** in future Windows builds to check GitHub and optionally restart into an update while preserving assets and settings.
+
           SDL 1.2.15 is included under its accompanying license. SDL source: https://www.libsdl.org/download-1.2.php
           EOF
 
@@ -112,6 +117,7 @@ jobs:
             Spearmint-Windows-x86.zip
             Setup-Spearmint.cmd
             Setup-Spearmint.ps1
+            Spearmint-Latest.json
           )
 
           if gh release view latest >/dev/null 2>&1; then
@@ -127,3 +133,9 @@ jobs:
               --title "Spearmint Latest Windows" \
               --notes-file release-notes.md
           fi
+
+          # Keep source downloads and the update release on the same revision
+          # as the binary assets. The branch-only workflow will not recurse.
+          git tag --force latest "$GITHUB_SHA"
+          git push --force origin refs/tags/latest
+          gh release edit latest --target "$GITHUB_SHA" --latest

@@ -62,6 +62,8 @@ Suite 120, Rockville, Maryland 20850 USA.
 // Optional Pad-Hub lobby/profile integration (cl_padhub.c)
 void CL_PadHubInit( void );
 void CL_PadHubFrame( void );
+void CL_UpdateInit( void );
+void CL_UpdateFrame( void );
 void CL_PadHubShutdown( void );
 
 // snapshots are a view of the server at a given time
