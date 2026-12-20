@@ -137,7 +137,7 @@ jobs:
 
           Quake III Arena assets are not included. Setup installs per-user without administrator rights and creates desktop and Start Menu shortcuts.
 
-          This build includes eight-player splitscreen, Pad-Hub lobby integration, and optional multi-display splitscreen. Physical multi-monitor testing is still recommended on your own hardware.
+          This build includes eight-player splitscreen, Pad-Hub lobby integration, and optional multi-display splitscreen. Gameplay is controller-only; keyboard and mouse remain available in menus and the console. Each player's Select Joystick screen can calibrate resting stick centres and drift, with radial deadzone response rescaling for smoother aiming.
 
           Use **Setup → Check for Update** in future Windows builds to check GitHub and optionally restart into an update while preserving assets and settings.
 

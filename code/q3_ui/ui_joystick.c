@@ -49,7 +49,8 @@ JOYSTICK SELECT MENU
 #define ART_FRAMER		"menu/art/frame1_r"
 
 #define ID_JOYSTICK		10
-#define ID_BACK			ID_JOYSTICK + MAX_JOYSTICKS
+#define ID_CALIBRATE	ID_JOYSTICK + MAX_JOYSTICKS
+#define ID_BACK			ID_CALIBRATE + 1
 
 
 typedef struct {
@@ -60,6 +61,7 @@ typedef struct {
 	menubitmap_s	framer;
 
 	menutext_s		joysticks[MAX_JOYSTICKS];
+	menutext_s		calibrate;
 
 	menubitmap_s	back;
 
@@ -114,6 +116,10 @@ static void UI_JoystickMenu_Event( void *ptr, int event ) {
 	}
 
 	switch( ((menucommon_s*)ptr)->id ) {
+
+	case ID_CALIBRATE:
+		trap_Cmd_ExecuteText( EXEC_APPEND, va( "calibratecontroller %d\n", joystickMenu.localClient + 1 ) );
+		break;
 
 	case ID_BACK:
 		if (joystickMenu.changed) {
@@ -211,6 +217,29 @@ static void UI_Joystick_GetNames( void ) {
 
 /*
 ===============
+UI_Joystick_MenuDraw
+===============
+*/
+static void UI_Joystick_MenuDraw( void ) {
+	char status[128];
+
+	Menu_Draw( &joystickMenu.menu );
+	UI_DrawString( 320, 410, "RELEASE BOTH STICKS BEFORE CALIBRATING",
+		UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_white );
+	trap_Cvar_VariableStringBuffer(
+		Com_LocalClientCvarName( joystickMenu.localClient, "in_joystickCalibrationStatus" ),
+		status, sizeof( status ) );
+	if ( status[0] ) {
+		UI_DrawString( 320, 432, status, UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, color_yellow );
+	}
+	UI_DrawString( 320, 454, va( "DEADZONE %.2f   OUTER RANGE %.2f",
+		trap_Cvar_VariableValue( Com_LocalClientCvarName( joystickMenu.localClient, "in_joystickThreshold" ) ),
+		trap_Cvar_VariableValue( Com_LocalClientCvarName( joystickMenu.localClient, "in_joystickSaturation" ) ) ),
+		UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, text_color_disabled );
+}
+
+/*
+===============
 UI_Joystick_MenuInit
 ===============
 */
@@ -229,6 +258,7 @@ static void UI_Joystick_MenuInit( int localClient ) {
 
 	joystickMenu.menu.wrapAround = qtrue;
 	joystickMenu.menu.fullscreen = qtrue;
+	joystickMenu.menu.draw = UI_Joystick_MenuDraw;
 
 	joystickMenu.banner.generic.type			= MTYPE_BTEXT;
 	joystickMenu.banner.generic.x				= 320;
@@ -273,6 +303,16 @@ static void UI_Joystick_MenuInit( int localClient ) {
 		y += JOY_MENU_VERTICAL_SPACING;
 	}
 
+	joystickMenu.calibrate.generic.type			= MTYPE_PTEXT;
+	joystickMenu.calibrate.generic.flags		= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	joystickMenu.calibrate.generic.x			= 320;
+	joystickMenu.calibrate.generic.y			= 382;
+	joystickMenu.calibrate.generic.id			= ID_CALIBRATE;
+	joystickMenu.calibrate.generic.callback		= UI_JoystickMenu_Event;
+	joystickMenu.calibrate.string				= "CALIBRATE STICKS";
+	joystickMenu.calibrate.color				= color_red;
+	joystickMenu.calibrate.style				= UI_CENTER|UI_SMALLFONT;
+
 	joystickMenu.back.generic.type				= MTYPE_BITMAP;
 	joystickMenu.back.generic.name				= ART_BACK0;
 	joystickMenu.back.generic.flags				= QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
@@ -292,6 +332,7 @@ static void UI_Joystick_MenuInit( int localClient ) {
 		Menu_AddItem( &joystickMenu.menu, &joystickMenu.joysticks[i] );
 	}
 
+	Menu_AddItem( &joystickMenu.menu, &joystickMenu.calibrate );
 	Menu_AddItem( &joystickMenu.menu, &joystickMenu.back );
 
 	// Store original joystick

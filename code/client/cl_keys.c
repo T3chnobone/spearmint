@@ -1537,6 +1537,13 @@ void CL_KeyDownEvent( int key, unsigned time, qboolean onlybinds )
 {
 	int controllerPlayer = CL_ControllerKeyPlayer( key );
 
+	if ( controllerPlayer < 0 && clc.state == CA_ACTIVE && Key_GetCatcher() == 0 &&
+		key != K_ESCAPE && key != K_CONSOLE ) {
+		// Gameplay is controller-only. Keyboard and mouse remain available to
+		// menus and the console; key releases still clear any older bindings.
+		return;
+	}
+
 	if ( controllerPlayer >= 0 && !CL_ControllerProfileAccepted( controllerPlayer ) ) {
 		// Only the UI may inspect a locked controller. The main menu permits
 		// profile cycling and bottom-button acceptance; every binding and all

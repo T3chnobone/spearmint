@@ -896,9 +896,11 @@ void CL_MouseEvent( int localClientNum, int dx, int dy, int time ) {
 	} else if (Key_GetCatcher( ) & KEYCATCH_CGAME) {
 		VM_Call(cgvm, CG_MOUSE_EVENT, localClientNum, dx, dy);
 	} else {
+		// Physical mouse motion never steers gameplay. Controller right-stick
+		// cursor events are only generated while the UI catcher is active.
 		lc = &cl.localClients[localClientNum];
-		lc->mouseDx[lc->mouseIndex] += dx;
-		lc->mouseDy[lc->mouseIndex] += dy;
+		lc->mouseDx[lc->mouseIndex] = 0;
+		lc->mouseDy[lc->mouseIndex] = 0;
 	}
 }
 

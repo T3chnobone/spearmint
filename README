@@ -242,6 +242,18 @@ New cvars
   bindings, trigger axes, d-pad, profile acceptance, and right-stick cursor
   controls without duplicating SDL devices.
 
+  Gameplay accepts controller bindings only; keyboard and mouse movement,
+  buttons, and aiming cannot drive a player. Keyboard and mouse remain available
+  in menus, setup, and the console, including Escape for the in-game menu.
+
+  Each player's Select Joystick screen includes Calibrate Sticks. Release both
+  sticks, activate calibration, and leave them untouched for two seconds. The
+  game saves both sticks' resting centres, rejects samples with large movement,
+  measures noise, and selects an inner deadzone. Stick pairs use a radial
+  deadzone and are rescaled smoothly to the outer range, so response starts
+  immediately outside the deadzone and still reaches full deflection. The stick
+  deadzone slider remains available in Controls for manual adjustment.
+
   Shared menus use one cursor, moved by the physical mouse or the current menu
   owner's right stick. Bottom face or left mouse selects; right face, Back, or
   right mouse goes back. Start and directional controller input do not navigate
@@ -265,6 +277,10 @@ New cvars
 
   in_joystickUseAnalog              - Use analogue joystick axis events directly
                                       instead of translating them to keys (default 0)
+  in_joystickThreshold              - Radial stick deadzone (default 0.15;
+                                      calibration normally selects 0.08-0.30)
+  in_joystickSaturation             - Outer stick response range (default 0.95)
+  in_joystickCenterLX/LY/RX/RY       - Archived resting centres set by calibration
 
   j_forward                         - Joystick analogue to m_forward,
                                       for forward movement speed/direction.

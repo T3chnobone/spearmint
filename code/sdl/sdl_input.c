@@ -85,6 +85,19 @@ static cvar_t *in_joystickDebug[MAX_SPLITVIEW]		;
 static cvar_t *in_joystickThreshold[MAX_SPLITVIEW]	;
 static cvar_t *in_joystickNo[MAX_SPLITVIEW]			;
 static cvar_t *in_joystickUseAnalog[MAX_SPLITVIEW]	;
+static cvar_t *in_joystickSaturation[MAX_SPLITVIEW];
+static cvar_t *in_joystickCenter[MAX_SPLITVIEW][4];
+
+#define IN_JOYSTICK_CALIBRATION_TIME 2000
+static struct {
+	qboolean active;
+	int endTime;
+	int samples;
+	double sum[4];
+	int minimum[4];
+	int maximum[4];
+} in_calibration[MAX_SPLITVIEW];
+static qboolean in_calibrationCommandRegistered;
 
 #ifdef _WIN32
 #define IN_XINPUT_DEVICES 4
@@ -1411,6 +1424,190 @@ static qboolean IN_ControllerOwnsMenu( int joy )
 
 /*
 ===============
+Controller calibration and radial stick response
+
+Centres are measured per player. Stick pairs share a radial deadzone and are
+rescaled to the outer saturation point, avoiding both drift and a second jump
+when the old per-axis threshold was applied.
+===============
+*/
+static qboolean IN_IsStickAxis( int axis )
+{
+	return axis == 0 || axis == 1 || axis == 3 || axis == 4;
+}
+
+static int IN_CenteredStickAxis( int joy, int axis )
+{
+	int centerIndex;
+	int center = 0;
+	int value = IN_JoystickGetAxis(joy, axis);
+
+	switch (axis) {
+	case 0: centerIndex = 0; break;
+	case 1: centerIndex = 1; break;
+	case 3: centerIndex = 2; break;
+	case 4: centerIndex = 3; break;
+	default: return value;
+	}
+	if (in_joystickCenter[joy][centerIndex]) {
+		center = in_joystickCenter[joy][centerIndex]->integer;
+	}
+	return value - center;
+}
+
+static int IN_ClampStickValue( float value )
+{
+	if (value > 32767.0f) return 32767;
+	if (value < -32767.0f) return -32767;
+	return (int)value;
+}
+
+static void IN_ShapeStick( int joy, int xAxis, int yAxis, int *xOut, int *yOut )
+{
+	float x = IN_CenteredStickAxis(joy, xAxis) / 32767.0f;
+	float y = IN_CenteredStickAxis(joy, yAxis) / 32767.0f;
+	float magnitude = sqrtf(x * x + y * y);
+	float deadzone = in_joystickThreshold[joy]->value;
+	float saturation = in_joystickSaturation[joy] ? in_joystickSaturation[joy]->value : 0.95f;
+	float scale;
+
+	if (deadzone < 0.05f) deadzone = 0.05f;
+	if (deadzone > 0.50f) deadzone = 0.50f;
+	if (saturation < deadzone + 0.10f) saturation = deadzone + 0.10f;
+	if (saturation > 1.00f) saturation = 1.00f;
+	if (magnitude <= deadzone || magnitude <= 0.00001f) {
+		*xOut = *yOut = 0;
+		return;
+	}
+
+	scale = (magnitude - deadzone) / (saturation - deadzone);
+	if (scale > 1.0f) scale = 1.0f;
+	scale /= magnitude;
+	*xOut = IN_ClampStickValue(x * scale * 32767.0f);
+	*yOut = IN_ClampStickValue(y * scale * 32767.0f);
+}
+
+static void IN_PrepareJoystickAxes( int joy, int total, int *axes )
+{
+	int i;
+
+	if (total > 16) total = 16;
+	for (i = 0; i < total; i++) {
+		axes[i] = IN_JoystickGetAxis(joy, i);
+	}
+	if (total > 4) {
+		IN_ShapeStick(joy, 0, 1, &axes[0], &axes[1]);
+		IN_ShapeStick(joy, 3, 4, &axes[3], &axes[4]);
+	}
+}
+
+static void IN_SetCalibrationStatus( int joy, const char *status )
+{
+	Cvar_Set(Com_LocalClientCvarName(joy, "in_joystickCalibrationStatus"), status);
+}
+
+static void IN_FinishJoystickCalibration( int joy )
+{
+	static const char *centerNames[] = {
+		"in_joystickCenterLX", "in_joystickCenterLY",
+		"in_joystickCenterRX", "in_joystickCenterRY"
+	};
+	int centers[4];
+	int i;
+	int largestDrift = 0;
+	qboolean moved = qfalse;
+	float deadzone;
+
+	in_calibration[joy].active = qfalse;
+	Cvar_SetValue(Com_LocalClientCvarName(joy, "in_joystickCalibrating"), 0);
+	if (in_calibration[joy].samples < 8) {
+		IN_SetCalibrationStatus(joy, "CALIBRATION FAILED - TRY AGAIN");
+		return;
+	}
+
+	for (i = 0; i < 4; i++) {
+		int range = in_calibration[joy].maximum[i] - in_calibration[joy].minimum[i];
+		int drift;
+		centers[i] = (int)(in_calibration[joy].sum[i] / in_calibration[joy].samples);
+		drift = abs(in_calibration[joy].minimum[i] - centers[i]);
+		if (abs(in_calibration[joy].maximum[i] - centers[i]) > drift) {
+			drift = abs(in_calibration[joy].maximum[i] - centers[i]);
+		}
+		if (drift > largestDrift) largestDrift = drift;
+		if (range > 12000) moved = qtrue;
+	}
+	if (moved) {
+		IN_SetCalibrationStatus(joy, "STICK MOVED - RELEASE BOTH AND RETRY");
+		return;
+	}
+
+	for (i = 0; i < 4; i++) {
+		Cvar_SetValue(Com_LocalClientCvarName(joy, centerNames[i]), centers[i]);
+	}
+	deadzone = 0.06f + 2.0f * largestDrift / 32767.0f;
+	if (deadzone < 0.08f) deadzone = 0.08f;
+	if (deadzone > 0.30f) deadzone = 0.30f;
+	Cvar_SetValue(Com_LocalClientCvarName(joy, "in_joystickThreshold"), deadzone);
+	IN_SetCalibrationStatus(joy, va("CALIBRATED - DEADZONE %.2f", deadzone));
+	Com_Printf("Controller %d calibrated; deadzone %.2f.\n", joy + 1, deadzone);
+}
+
+static void IN_UpdateJoystickCalibration( int joy )
+{
+	static const Uint8 axisMap[] = { 0, 1, 3, 4 };
+	int i;
+
+	if (!in_calibration[joy].active) return;
+	if (Sys_Milliseconds() >= in_calibration[joy].endTime) {
+		IN_FinishJoystickCalibration(joy);
+		return;
+	}
+
+	for (i = 0; i < 4; i++) {
+		int value = IN_JoystickGetAxis(joy, axisMap[i]);
+		in_calibration[joy].sum[i] += value;
+		if (!in_calibration[joy].samples) {
+			in_calibration[joy].minimum[i] = in_calibration[joy].maximum[i] = value;
+		} else {
+			if (value < in_calibration[joy].minimum[i]) in_calibration[joy].minimum[i] = value;
+			if (value > in_calibration[joy].maximum[i]) in_calibration[joy].maximum[i] = value;
+		}
+	}
+	in_calibration[joy].samples++;
+}
+
+static void IN_CalibrateController_f( void )
+{
+	int joy;
+	qboolean available;
+
+	if (Cmd_Argc() != 2) {
+		Com_Printf("Usage: calibratecontroller <player 1-8>; release both sticks first.\n");
+		return;
+	}
+	joy = atoi(Cmd_Argv(1)) - 1;
+	if (joy < 0 || joy >= CL_MAX_SPLITVIEW) {
+		Com_Printf("Controller player must be between 1 and %d.\n", CL_MAX_SPLITVIEW);
+		return;
+	}
+	available = stick[joy] != NULL;
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) available = qtrue;
+#endif
+	if (!available) {
+		IN_SetCalibrationStatus(joy, "NO CONTROLLER ASSIGNED");
+		return;
+	}
+
+	memset(&in_calibration[joy], 0, sizeof(in_calibration[joy]));
+	in_calibration[joy].active = qtrue;
+	in_calibration[joy].endTime = Sys_Milliseconds() + IN_JOYSTICK_CALIBRATION_TIME;
+	Cvar_SetValue(Com_LocalClientCvarName(joy, "in_joystickCalibrating"), 1);
+	IN_SetCalibrationStatus(joy, "CALIBRATING - KEEP BOTH STICKS RELEASED");
+}
+
+/*
+===============
 IN_JoyMove
 ===============
 */
@@ -1449,11 +1646,17 @@ static void IN_JoyMove( void )
 #endif
 
 	for (joy = 0; joy < CL_MAX_SPLITVIEW; joy++) {
+		int calibratedAxes[16];
 		if (!stick[joy]
 #ifdef _WIN32
 			&& in_xinputDevice[joy] < 0
 #endif
 			) {
+			continue;
+		}
+
+		IN_UpdateJoystickCalibration(joy);
+		if (in_calibration[joy].active) {
 			continue;
 		}
 
@@ -1599,15 +1802,16 @@ static void IN_JoyMove( void )
 		total = IN_JoystickNumAxes(joy);
 		if (total > 0)
 		{
+			IN_PrepareJoystickAxes(joy, total, calibratedAxes);
 			if (in_joystickUseAnalog[joy]->integer)
 			{
 				if (total > MAX_JOYSTICK_AXIS) total = MAX_JOYSTICK_AXIS;
 				for (i = 0; i < total; i++)
 				{
-					Sint16 axis = IN_JoystickGetAxis(joy, i);
+					Sint16 axis = calibratedAxes[i];
 					float f = ( (float) abs(axis) ) / 32767.0f;
 					
-					if( f < in_joystickThreshold[joy]->value ) axis = 0;
+					if( !IN_IsStickAxis(i) && f < in_joystickThreshold[joy]->value ) axis = 0;
 
 #ifdef _WIN32
 					// XInput combines the triggers on axis 2. Keep analogue
@@ -1630,29 +1834,28 @@ static void IN_JoyMove( void )
 				if (total > 16) total = 16;
 				for (i = 0; i < total; i++)
 				{
-					Sint16 axis = IN_JoystickGetAxis(joy, i);
+					Sint16 axis = calibratedAxes[i];
 					float f = ( (float) axis ) / 32767.0f;
-					if( f < -in_joystickThreshold[joy]->value ) {
+					float threshold = IN_IsStickAxis(i) ? 0.02f : in_joystickThreshold[joy]->value;
+					if( f < -threshold ) {
 						axes |= ( 1 << ( i * 2 ) );
-					} else if( f > in_joystickThreshold[joy]->value ) {
+					} else if( f > threshold ) {
 						axes |= ( 1 << ( ( i * 2 ) + 1 ) );
 					}
 				}
 			}
 		}
 
-		// The Windows XInput right stick uses axes 3 (Y) and 4 (X).
-		// Feed continuous owner-only motion to the shared UI cursor in both
-		// digital-binding and analogue gameplay modes.
+		// Feed calibrated owner-only motion to the shared UI cursor in both
+		// digital-binding and analogue gameplay modes. Axes were already shaped.
 		if ( total > 4 && ( Key_GetCatcher() & KEYCATCH_UI ) && IN_ControllerOwnsMenu( joy ) ) {
-			int cursorX = IN_JoystickGetAxis( joy, 4 );
-			int cursorY = IN_JoystickGetAxis( joy, 3 );
-			int deadZone = (int)( 32767.0f * in_joystickThreshold[joy]->value );
+			int cursorX = calibratedAxes[4];
+			int cursorY = calibratedAxes[3];
+			int deltaX = (cursorX + (cursorX >= 0 ? 1024 : -1024)) / 2048;
+			int deltaY = (cursorY + (cursorY >= 0 ? 1024 : -1024)) / 2048;
 
-			if ( abs( cursorX ) < deadZone ) cursorX = 0;
-			if ( abs( cursorY ) < deadZone ) cursorY = 0;
-			if ( cursorX || cursorY ) {
-				Com_QueueEvent( 0, SE_MOUSE + joy, cursorX / 2048, cursorY / 2048, 0, NULL );
+			if ( deltaX || deltaY ) {
+				Com_QueueEvent( 0, SE_MOUSE + joy, deltaX, deltaY, 0, NULL );
 			}
 		}
 
@@ -1872,6 +2075,10 @@ void IN_Init( void )
 	// mouse variables
 	in_mouse = Cvar_Get( "in_mouse", "1", CVAR_ARCHIVE );
 	in_nograb = Cvar_Get( "in_nograb", "0", CVAR_ARCHIVE );
+	if (!in_calibrationCommandRegistered) {
+		Cmd_AddCommand("calibratecontroller", IN_CalibrateController_f);
+		in_calibrationCommandRegistered = qtrue;
+	}
 
 	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
 		char defaultJoystickNo[16];
@@ -1887,6 +2094,14 @@ void IN_Init( void )
 		in_joystickDebug[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickDebug"), "0", CVAR_TEMP );
 		in_joystickThreshold[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickThreshold"), "0.15", CVAR_ARCHIVE );
 		in_joystickUseAnalog[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickUseAnalog"), "0", CVAR_ARCHIVE );
+		in_joystickSaturation[i] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickSaturation"), "0.95", CVAR_ARCHIVE );
+		in_joystickCenter[i][0] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickCenterLX"), "0", CVAR_ARCHIVE );
+		in_joystickCenter[i][1] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickCenterLY"), "0", CVAR_ARCHIVE );
+		in_joystickCenter[i][2] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickCenterRX"), "0", CVAR_ARCHIVE );
+		in_joystickCenter[i][3] = Cvar_Get( Com_LocalClientCvarName(i, "in_joystickCenterRY"), "0", CVAR_ARCHIVE );
+		Cvar_Get( Com_LocalClientCvarName(i, "in_joystickCalibrationStatus"), "RELEASE STICKS AND SELECT CALIBRATE", CVAR_TEMP );
+		Cvar_Get( Com_LocalClientCvarName(i, "in_joystickCalibrating"), "0", CVAR_TEMP );
+		memset(&in_calibration[i], 0, sizeof(in_calibration[i]));
 
 		if (legacyDisabled && !in_joystick[i]->integer) {
 			Cvar_Set( Com_LocalClientCvarName(i, "in_joystick"), "1" );
