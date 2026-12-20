@@ -201,8 +201,8 @@ New cvars
   When more than one display is detected, the multiplayer match options replace
   the player-slot editor with per-display diagrams and a Number of Displays
   selector. Players are assigned in main-menu lobby order. Starting the match
-  applies the selection with a video restart. SDL 1.2 uses one borderless window
-  spanning the selected monitors. Monitor detection is available on Windows and
+  applies the selection with a video restart. The SDL 1.2 compatibility API uses
+  one borderless window spanning the selected monitors. Monitor detection is available on Windows and
   X11/Xinerama; other platforms use the existing single-display behaviour.
 
   Without an inherited Pad-Hub lobby, the main-menu lobby is empty and no
@@ -219,6 +219,17 @@ New cvars
   available after restarting. Pad-Hub names are inherited without being saved as
   local profile selections.
 
+  Windows releases use sdl12-compat 1.2.78 backed by SDL2 2.32.10. SDL.dll and
+  SDL2.dll must remain together. SDL2's GameController database maps recognized
+  Xbox, PlayStation, Switch, and generic gamepads by hardware identity into one
+  standard layout: bottom face accepts, Start/Options joins, right trigger fires,
+  left stick moves, right stick looks or controls the cursor, and d-pad navigates.
+  This does not depend on controller-name matching. Unknown devices without an
+  SDL2 mapping are not exposed by the GameController API and require a mapping
+  entry. Raw joystick mode remains available through the compatibility runtime's
+  environment setting, but is not the default. Compatibility-layer OpenGL scaling
+  is disabled to preserve physical-pixel DPI and multi-display behavior.
+
   Controllers are enabled automatically and assigned to player slots in device
   order without sharing one device between players. If no controller is open,
   the game retries detection every two seconds, including when a pad is connected
@@ -226,14 +237,10 @@ New cvars
   explicit None selection. To add or replace a device while another controller is
   already open, run in_restart from the console or restart the game. The joystick
   selection menu can still assign a specific device or disable input for a player.
-  On Windows, if SDL 1.2 exposes no devices, up to four native XInput controllers
-  are detected directly. They use the same named bindings, trigger axes, d-pad,
-  profile acceptance, and right-stick cursor controls without duplicating SDL
-  devices. SDL DualShock 4 and DualSense controllers identified as Wireless
-  Controller, PS4/PS5, DualShock 4, DualSense, or PlayStation 4/5 use normalized
-  controls: Cross/Circle/Square/Triangle match A/B/X/Y, Share/Create is Back,
-  Options is Start, and the analog sticks and triggers use the same axes as
-  XInput. R2 cannot masquerade as Start in the lobby.
+  On Windows, if the SDL2 compatibility backend exposes no mapped devices, up to
+  four native XInput controllers are detected directly. They use the same named
+  bindings, trigger axes, d-pad, profile acceptance, and right-stick cursor
+  controls without duplicating SDL devices.
 
   Shared menus use one cursor, moved by the physical mouse or the current menu
   owner's right stick. Bottom face or left mouse selects; right face, Back, or

@@ -64,6 +64,7 @@ static cvar_t *in_keyboardDebug     = NULL;
 
 static SDL_Joystick *stick[MAX_SPLITVIEW];
 static qboolean stickPlayStationLayout[MAX_SPLITVIEW];
+static qboolean in_sdlGameControllerMode;
 
 #define IN_JOYSTICK_RESCAN_INTERVAL 2000
 static int joystickRescanTime = 0;
@@ -950,6 +951,67 @@ static int IN_XInputHat( int device )
 
 /*
 ===============
+IN_SDLGameControllerActive
+
+sdl12-compat reports an SDL 1.2 version with its compatibility release as the
+patch number. Only use the normalized layout when that runtime and its SDL2
+GameController database are active; classic SDL 1.2 ignores the environment.
+===============
+*/
+static qboolean IN_SDLGameControllerActive( void )
+{
+	const SDL_version *linked = SDL_Linked_Version();
+	const char *enabled = getenv("SDL12COMPAT_USE_GAME_CONTROLLERS");
+
+	return linked && enabled && atoi(enabled) &&
+		linked->major == 1 && linked->minor == 2 && linked->patch >= 50;
+}
+
+static int IN_SDLGameControllerButton( int button )
+{
+	// XInput-style buttons to SDL_GameControllerButton values.
+	static const Uint8 buttonMap[] = { 0, 1, 2, 3, 9, 10, 4, 6, 7, 8 };
+
+	if (button < 0 || button >= ARRAY_LEN(buttonMap)) {
+		return -1;
+	}
+	return buttonMap[button];
+}
+
+static int IN_SDLGameControllerAxis( SDL_Joystick *joystick, int axis )
+{
+	// SDL2 order: LX, LY, RX, RY, left trigger, right trigger.
+	switch (axis) {
+	case 0: return SDL_JoystickGetAxis(joystick, 0);
+	case 1: return SDL_JoystickGetAxis(joystick, 1);
+	case 2: // Combined triggers; right trigger remains negative for attack.
+		return SDL_JoystickGetAxis(joystick, 4) - SDL_JoystickGetAxis(joystick, 5);
+	case 3: return SDL_JoystickGetAxis(joystick, 3);
+	case 4: return SDL_JoystickGetAxis(joystick, 2);
+	default: return 0;
+	}
+}
+
+static int IN_SDLGameControllerHat( SDL_Joystick *joystick )
+{
+	qboolean up = SDL_JoystickGetButton(joystick, 11) != 0;
+	qboolean down = SDL_JoystickGetButton(joystick, 12) != 0;
+	qboolean left = SDL_JoystickGetButton(joystick, 13) != 0;
+	qboolean right = SDL_JoystickGetButton(joystick, 14) != 0;
+
+	if (up && right) return SDL_HAT_RIGHTUP;
+	if (down && right) return SDL_HAT_RIGHTDOWN;
+	if (down && left) return SDL_HAT_LEFTDOWN;
+	if (up && left) return SDL_HAT_LEFTUP;
+	if (up) return SDL_HAT_UP;
+	if (right) return SDL_HAT_RIGHT;
+	if (down) return SDL_HAT_DOWN;
+	if (left) return SDL_HAT_LEFT;
+	return SDL_HAT_CENTERED;
+}
+
+/*
+===============
 IN_PlayStationControllerName
 
 SDL 1.2 exposes DualShock 4 and DualSense controllers through their raw
@@ -1006,6 +1068,7 @@ static int IN_JoystickNumButtons( int joy )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return 10;
 #endif
+	if (in_sdlGameControllerMode) return 10;
 	if (stickPlayStationLayout[joy]) return 10;
 	return SDL_JoystickNumButtons(stick[joy]);
 }
@@ -1015,6 +1078,7 @@ static int IN_JoystickNumHats( int joy )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return 1;
 #endif
+	if (in_sdlGameControllerMode) return 1;
 	return SDL_JoystickNumHats(stick[joy]);
 }
 
@@ -1023,6 +1087,7 @@ static int IN_JoystickNumAxes( int joy )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return 5;
 #endif
+	if (in_sdlGameControllerMode) return 5;
 	if (stickPlayStationLayout[joy]) return 5;
 	return SDL_JoystickNumAxes(stick[joy]);
 }
@@ -1032,6 +1097,7 @@ static int IN_JoystickNumBalls( int joy )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return 0;
 #endif
+	if (in_sdlGameControllerMode) return 0;
 	return SDL_JoystickNumBalls(stick[joy]);
 }
 
@@ -1040,7 +1106,10 @@ static int IN_JoystickGetButton( int joy, int button )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return IN_XInputButton(in_xinputDevice[joy], button);
 #endif
-	if (stickPlayStationLayout[joy]) {
+	if (in_sdlGameControllerMode) {
+		button = IN_SDLGameControllerButton(button);
+		if (button < 0) return 0;
+	} else if (stickPlayStationLayout[joy]) {
 		button = IN_PlayStationButton(button);
 		if (button < 0) return 0;
 	}
@@ -1052,6 +1121,7 @@ static int IN_JoystickGetHat( int joy, int hat )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return IN_XInputHat(in_xinputDevice[joy]);
 #endif
+	if (in_sdlGameControllerMode) return IN_SDLGameControllerHat(stick[joy]);
 	return SDL_JoystickGetHat(stick[joy], hat);
 }
 
@@ -1060,6 +1130,7 @@ static int IN_JoystickGetAxis( int joy, int axis )
 #ifdef _WIN32
 	if (in_xinputDevice[joy] >= 0) return IN_XInputAxis(in_xinputDevice[joy], axis);
 #endif
+	if (in_sdlGameControllerMode) return IN_SDLGameControllerAxis(stick[joy], axis);
 	if (stickPlayStationLayout[joy]) return IN_PlayStationAxis(stick[joy], axis);
 	return SDL_JoystickGetAxis(stick[joy], axis);
 }
@@ -1085,6 +1156,10 @@ static void IN_InitJoystick( void )
 	// SDL 1.2 caches its device list until the joystick subsystem restarts.
 	// If no device could be opened, IN_CheckJoystickHotplug retries later.
 	joystickRescanTime = Sys_Milliseconds() + IN_JOYSTICK_RESCAN_INTERVAL;
+	in_sdlGameControllerMode = IN_SDLGameControllerActive();
+	if (in_sdlGameControllerMode) {
+		Com_Printf("Using SDL2 GameController database mappings.\n");
+	}
 #ifdef _WIN32
 	IN_XInputReset();
 #endif
@@ -1213,7 +1288,9 @@ static void IN_InitJoystick( void )
 		}
 
 #ifdef _WIN32
-		stickPlayStationLayout[i] = IN_PlayStationControllerName(SDL_JoystickName(device));
+		if (!in_sdlGameControllerMode) {
+			stickPlayStationLayout[i] = IN_PlayStationControllerName(SDL_JoystickName(device));
+		}
 #endif
 		Com_Printf( "Joystick %d opened for player %d: %s\n", device, i+1, SDL_JoystickName(device) );
 		if (stickPlayStationLayout[i]) {
