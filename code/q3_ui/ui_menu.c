@@ -441,6 +441,18 @@ static void MainMenu_SelectProfile( int player, const char *profile, qboolean co
 
 /*
 ===============
+MainMenu_RightTriggerKey
+
+XInput's negative trigger axis is JOY17 for player one and JOY21 for the
+other players. It is a gameplay axis, never a Start or profile-accept button.
+===============
+*/
+static qboolean MainMenu_RightTriggerKey( int player, int button ) {
+	return button == ( player == 0 ? 17 : 21 );
+}
+
+/*
+===============
 MainMenu_Key
 ===============
 */
@@ -455,6 +467,12 @@ sfxHandle_t MainMenu_Key( int key ) {
 	if ( !controllerInput ) {
 		// The physical mouse and keyboard do not claim a controller lobby slot.
 		return Menu_DefaultKey( &s_main.menu, key );
+	}
+
+	if ( MainMenu_RightTriggerKey( player, button ) ) {
+		// Ignore the trigger even while profile selection is pending. Only the
+		// actual Start button can arm joining, and only bottom face can accept.
+		return menu_null_sound;
 	}
 
 	accepted = UI_ControllerProfileAccepted( player );

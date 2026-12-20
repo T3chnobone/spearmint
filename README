@@ -210,7 +210,8 @@ New cvars
   slot is not shown as a joined controller. Disconnecting or clearing an
   inherited Pad-Hub lobby removes its players and menu ownership. Start arms
   profile selection, d-pad or left-stick left/right chooses a profile,
-  and the bottom face button accepts it. A controller is otherwise locked until
+  and the bottom face button accepts it. The right trigger is ignored throughout
+  this join flow and remains a gameplay axis. A controller is otherwise locked until
   that sequence is complete. Guest is always available. Selecting Leave removes
   that player and locks the controller again. The first accepted player receives
   menu control only if no owner is already assigned. The sixteen most recently
