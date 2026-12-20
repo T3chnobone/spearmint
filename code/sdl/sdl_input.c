@@ -952,8 +952,8 @@ static int IN_XInputHat( int device )
 ===============
 IN_PlayStationControllerName
 
-SDL 1.2 exposes DualShock 4 controllers through their raw DirectInput layout.
-Detect the names used by Sony's Windows driver without changing other SDL pads.
+SDL 1.2 exposes DualShock 4 and DualSense controllers through their raw
+DirectInput layout. Detect Sony's Windows driver names without changing other pads.
 ===============
 */
 static qboolean IN_PlayStationControllerName( const char *name )
@@ -963,8 +963,11 @@ static qboolean IN_PlayStationControllerName( const char *name )
 	}
 	return Q_stristr(name, "wireless controller") != NULL ||
 		Q_stristr(name, "dualshock 4") != NULL ||
+		Q_stristr(name, "dualsense") != NULL ||
 		Q_stristr(name, "ps4") != NULL ||
-		Q_stristr(name, "playstation 4") != NULL;
+		Q_stristr(name, "ps5") != NULL ||
+		Q_stristr(name, "playstation 4") != NULL ||
+		Q_stristr(name, "playstation 5") != NULL;
 }
 
 static int IN_PlayStationTrigger( int value )
@@ -989,7 +992,7 @@ static int IN_PlayStationAxis( SDL_Joystick *joystick, int axis )
 
 static int IN_PlayStationButton( int button )
 {
-	// Normalized A/B/X/Y, shoulders, Back/Start and stick clicks to raw DS4.
+	// Normalized A/B/X/Y, shoulders, Back/Start and stick clicks to raw DS4/DS5.
 	static const Uint8 buttonMap[] = { 1, 2, 0, 3, 4, 5, 8, 9, 10, 11 };
 
 	if (button < 0 || button >= ARRAY_LEN(buttonMap)) {
