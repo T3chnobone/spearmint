@@ -178,12 +178,25 @@ static qboolean MainMenu_UseHubLobby( void ) {
 
 /*
 ===============
+MainMenu_LocalPlayerMask
+
+cl_localClients also contains the engine's default single-player slot. It is
+not a lobby membership until that controller has accepted a local profile.
+===============
+*/
+static int MainMenu_LocalPlayerMask( void ) {
+	return (int)trap_Cvar_VariableValue( "cl_localClients" ) &
+		(int)trap_Cvar_VariableValue( "cl_controllerAccepted" );
+}
+
+/*
+===============
 UI_MenuPlayer
 ===============
 */
 int UI_MenuPlayer( void ) {
 	int mask = MainMenu_UseHubLobby() ? (int)trap_Cvar_VariableValue( "padhub_players" ) :
-		(int)trap_Cvar_VariableValue( "cl_localClients" );
+		MainMenu_LocalPlayerMask();
 	int menuPlayer = (int)trap_Cvar_VariableValue( "padhub_menuPlayer" );
 
 	if ( menuPlayer >= 1 && menuPlayer <= UI_MaxSplitView() && ( mask & ( 1 << ( menuPlayer - 1 ) ) ) ) {
@@ -366,7 +379,7 @@ MainMenu_InitPlayers
 */
 static void MainMenu_InitPlayers( void ) {
 	int i;
-	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
+	int localMask = MainMenu_LocalPlayerMask();
 	char profiles[MAIN_MENU_MAX_PROFILES][MAIN_MENU_PROFILE_LENGTH];
 	int profileCount = MainMenu_BuildProfiles( profiles );
 	vec3_t viewAngles = { 0, 180, 0 };
@@ -507,7 +520,7 @@ MainMenu_DrawPlayers
 */
 static void MainMenu_DrawPlayers( void ) {
 	int i;
-	int localMask = (int)trap_Cvar_VariableValue( "cl_localClients" );
+	int localMask = MainMenu_LocalPlayerMask();
 	int hubMask = (int)trap_Cvar_VariableValue( "padhub_players" );
 	int menuPlayer = UI_MenuPlayer();
 	qboolean hubConnected = trap_Cvar_VariableValue( "padhub_connected" ) != 0;

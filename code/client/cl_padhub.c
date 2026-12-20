@@ -567,6 +567,16 @@ static qboolean Json_ParseWelcome( const char *line, char *hubName, int hubNameS
 Engine state and networking
 ==================
 */
+static void PadHub_ClearAppliedPlayers( void ) {
+	if ( !padhub.appliedPlayerMask ) return;
+
+	// These slots came from the hub, not from local profile acceptance. An
+	// absent hub must leave an empty local lobby rather than a phantom P1.
+	Cvar_SetValue( "cl_localClients", 0 );
+	Cvar_SetValue( "cl_controllerAccepted", 0 );
+	Cvar_SetValue( "cl_menuPlayer", 0 );
+}
+
 static void PadHub_ApplyState( void ) {
 	int i;
 	char name[PADHUB_PROFILE_LENGTH];
@@ -588,14 +598,17 @@ static void PadHub_ApplyState( void ) {
 
 	// A remote server uses this mask directly. The local server setup menu also
 	// reads it and marks the matching slots Human instead of Open. An initially
-	// empty hub leaves local menu selections alone; clearing an inherited lobby
-	// returns to player 1 instead of retaining stale hub players.
+	// empty hub leaves local menu selections alone. Withdrawing an inherited
+	// lobby clears it completely; local players must explicitly join again.
 	if ( padhub.connected && cl_padhubAutoPlayers->integer ) {
-		if ( padhub.playerMask || padhub.appliedPlayerMask ) {
-			Cvar_SetValue( "cl_localClients", padhub.playerMask ? padhub.playerMask : 1 );
+		if ( padhub.playerMask ) {
+			Cvar_SetValue( "cl_localClients", padhub.playerMask );
+		} else {
+			PadHub_ClearAppliedPlayers();
 		}
 		padhub.appliedPlayerMask = padhub.playerMask;
 	} else {
+		PadHub_ClearAppliedPlayers();
 		padhub.appliedPlayerMask = 0;
 	}
 }

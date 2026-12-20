@@ -205,8 +205,11 @@ New cvars
   spanning the selected monitors. Monitor detection is available on Windows and
   X11/Xinerama; other platforms use the existing single-display behaviour.
 
-  Without an inherited Pad-Hub lobby, no controller owns the main menu initially.
-  Start arms profile selection, d-pad or left-stick left/right chooses a profile,
+  Without an inherited Pad-Hub lobby, the main-menu lobby is empty and no
+  controller owns the main menu initially. The engine's default single-player
+  slot is not shown as a joined controller. Disconnecting or clearing an
+  inherited Pad-Hub lobby removes its players and menu ownership. Start arms
+  profile selection, d-pad or left-stick left/right chooses a profile,
   and the bottom face button accepts it. A controller is otherwise locked until
   that sequence is complete. Guest is always available. Selecting Leave removes
   that player and locks the controller again. The first accepted player receives
@@ -222,6 +225,10 @@ New cvars
   explicit None selection. To add or replace a device while another controller is
   already open, run in_restart from the console or restart the game. The joystick
   selection menu can still assign a specific device or disable input for a player.
+  On Windows, if SDL 1.2 exposes no devices, up to four native XInput controllers
+  are detected directly. They use the same named bindings, trigger axes, d-pad,
+  profile acceptance, and right-stick cursor controls without duplicating SDL
+  devices.
 
   Shared menus use one cursor, moved by the physical mouse or the current menu
   owner's right stick. Bottom face or left mouse selects; right face, Back, or

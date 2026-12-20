@@ -41,6 +41,11 @@ Suite 120, Rockville, Maryland 20850 USA.
 #include "../client/client.h"
 #include "../sys/sys_local.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#include <xinput.h>
+#endif
+
 #ifdef MACOS_X
 // Mouse acceleration needs to be disabled
 #define MACOS_X_ACCELERATION_HACK
@@ -78,6 +83,17 @@ static cvar_t *in_joystickDebug[MAX_SPLITVIEW]		;
 static cvar_t *in_joystickThreshold[MAX_SPLITVIEW]	;
 static cvar_t *in_joystickNo[MAX_SPLITVIEW]			;
 static cvar_t *in_joystickUseAnalog[MAX_SPLITVIEW]	;
+
+#ifdef _WIN32
+#define IN_XINPUT_DEVICES 4
+static HMODULE in_xinputModule;
+static DWORD (WINAPI *in_XInputGetState)( DWORD, XINPUT_STATE * );
+static qboolean in_xinputMode;
+static qboolean in_xinputConnected[IN_XINPUT_DEVICES];
+static int in_xinputDeviceMap[IN_XINPUT_DEVICES];
+static int in_xinputDevice[CL_MAX_SPLITVIEW];
+static XINPUT_STATE in_xinputState[CL_MAX_SPLITVIEW];
+#endif
 
 static int vidRestartTime = 0;
 
@@ -792,6 +808,200 @@ struct
 	unsigned int oldhats;
 } stick_state[CL_MAX_SPLITVIEW];
 
+#ifdef _WIN32
+/*
+===============
+IN_XInputLoad
+
+Load XInput dynamically so Windows versions with different XInput runtimes
+work without adding an import-library dependency to the executable.
+===============
+*/
+static qboolean IN_XInputLoad( void )
+{
+	static const char *moduleNames[] = {
+		"xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll"
+	};
+	int i;
+
+	if (in_XInputGetState != NULL) {
+		return qtrue;
+	}
+	for (i = 0; i < ARRAY_LEN(moduleNames); i++) {
+		in_xinputModule = LoadLibraryA(moduleNames[i]);
+		if (in_xinputModule != NULL) {
+			in_XInputGetState = (DWORD (WINAPI *)( DWORD, XINPUT_STATE * ))
+				GetProcAddress(in_xinputModule, "XInputGetState");
+			if (in_XInputGetState != NULL) {
+				return qtrue;
+			}
+			FreeLibrary(in_xinputModule);
+			in_xinputModule = NULL;
+		}
+	}
+	return qfalse;
+}
+
+static void IN_XInputReset( void )
+{
+	int i;
+
+	in_xinputMode = qfalse;
+	memset(in_xinputConnected, 0, sizeof(in_xinputConnected));
+	memset(in_xinputState, 0, sizeof(in_xinputState));
+	for (i = 0; i < IN_XINPUT_DEVICES; i++) {
+		in_xinputDeviceMap[i] = -1;
+	}
+	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
+		in_xinputDevice[i] = -1;
+	}
+}
+
+static int IN_XInputEnumerate( void )
+{
+	int i;
+	int total = 0;
+
+	memset(in_xinputConnected, 0, sizeof(in_xinputConnected));
+	memset(in_xinputState, 0, sizeof(in_xinputState));
+	for (i = 0; i < IN_XINPUT_DEVICES; i++) {
+		in_xinputDeviceMap[i] = -1;
+	}
+	if (!IN_XInputLoad()) {
+		return 0;
+	}
+	for (i = 0; i < IN_XINPUT_DEVICES; i++) {
+		if (in_XInputGetState(i, &in_xinputState[i]) == ERROR_SUCCESS) {
+			in_xinputConnected[i] = qtrue;
+			in_xinputDeviceMap[total++] = i;
+		}
+	}
+	return total;
+}
+
+static const char *IN_XInputName( int device )
+{
+	static const char *names[IN_XINPUT_DEVICES] = {
+		"XInput Controller 1", "XInput Controller 2",
+		"XInput Controller 3", "XInput Controller 4"
+	};
+
+	if (device < 0 || device >= IN_XINPUT_DEVICES || in_xinputDeviceMap[device] < 0) {
+		return NULL;
+	}
+	return names[in_xinputDeviceMap[device]];
+}
+
+static int IN_XInputVerticalAxis( SHORT value )
+{
+	int result = -(int)value;
+	return result > 32767 ? 32767 : result;
+}
+
+static int IN_XInputAxis( int device, int axis )
+{
+	const XINPUT_GAMEPAD *gamepad = &in_xinputState[device].Gamepad;
+
+	switch (axis) {
+	case 0: return gamepad->sThumbLX;
+	case 1: return IN_XInputVerticalAxis(gamepad->sThumbLY);
+	case 2: return ((int)gamepad->bLeftTrigger - (int)gamepad->bRightTrigger) * 128;
+	case 3: return IN_XInputVerticalAxis(gamepad->sThumbRY);
+	case 4: return gamepad->sThumbRX;
+	default: return 0;
+	}
+}
+
+static int IN_XInputButton( int device, int button )
+{
+	static const WORD buttonMasks[] = {
+		XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y,
+		XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER,
+		XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_START,
+		XINPUT_GAMEPAD_LEFT_THUMB, XINPUT_GAMEPAD_RIGHT_THUMB
+	};
+
+	if (button < 0 || button >= ARRAY_LEN(buttonMasks)) {
+		return 0;
+	}
+	return (in_xinputState[device].Gamepad.wButtons & buttonMasks[button]) != 0;
+}
+
+static int IN_XInputHat( int device )
+{
+	WORD buttons = in_xinputState[device].Gamepad.wButtons;
+	qboolean up = (buttons & XINPUT_GAMEPAD_DPAD_UP) != 0;
+	qboolean down = (buttons & XINPUT_GAMEPAD_DPAD_DOWN) != 0;
+	qboolean left = (buttons & XINPUT_GAMEPAD_DPAD_LEFT) != 0;
+	qboolean right = (buttons & XINPUT_GAMEPAD_DPAD_RIGHT) != 0;
+
+	if (up && right) return SDL_HAT_RIGHTUP;
+	if (down && right) return SDL_HAT_RIGHTDOWN;
+	if (down && left) return SDL_HAT_LEFTDOWN;
+	if (up && left) return SDL_HAT_LEFTUP;
+	if (up) return SDL_HAT_UP;
+	if (right) return SDL_HAT_RIGHT;
+	if (down) return SDL_HAT_DOWN;
+	if (left) return SDL_HAT_LEFT;
+	return SDL_HAT_CENTERED;
+}
+#endif
+
+static int IN_JoystickNumButtons( int joy )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return 10;
+#endif
+	return SDL_JoystickNumButtons(stick[joy]);
+}
+
+static int IN_JoystickNumHats( int joy )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return 1;
+#endif
+	return SDL_JoystickNumHats(stick[joy]);
+}
+
+static int IN_JoystickNumAxes( int joy )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return 5;
+#endif
+	return SDL_JoystickNumAxes(stick[joy]);
+}
+
+static int IN_JoystickNumBalls( int joy )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return 0;
+#endif
+	return SDL_JoystickNumBalls(stick[joy]);
+}
+
+static int IN_JoystickGetButton( int joy, int button )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return IN_XInputButton(in_xinputDevice[joy], button);
+#endif
+	return SDL_JoystickGetButton(stick[joy], button);
+}
+
+static int IN_JoystickGetHat( int joy, int hat )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return IN_XInputHat(in_xinputDevice[joy]);
+#endif
+	return SDL_JoystickGetHat(stick[joy], hat);
+}
+
+static int IN_JoystickGetAxis( int joy, int axis )
+{
+#ifdef _WIN32
+	if (in_xinputDevice[joy] >= 0) return IN_XInputAxis(in_xinputDevice[joy], axis);
+#endif
+	return SDL_JoystickGetAxis(stick[joy], axis);
+}
 
 /*
 ===============
@@ -804,6 +1014,7 @@ static void IN_InitJoystick( void )
 	int j = 0;
 	int device = 0;
 	int total = 0;
+	int deviceLimit = 0;
 	int assignedDevices[CL_MAX_SPLITVIEW];
 	int numAssigned = 0;
 	char buf[16384] = "";
@@ -813,6 +1024,9 @@ static void IN_InitJoystick( void )
 	// SDL 1.2 caches its device list until the joystick subsystem restarts.
 	// If no device could be opened, IN_CheckJoystickHotplug retries later.
 	joystickRescanTime = Sys_Milliseconds() + IN_JOYSTICK_RESCAN_INTERVAL;
+#ifdef _WIN32
+	IN_XInputReset();
+#endif
 
 	for (i = 0; i < CL_MAX_SPLITVIEW; i++) {
 		if (stick[i] != NULL)
@@ -832,19 +1046,40 @@ static void IN_InitJoystick( void )
 		if (SDL_Init(SDL_INIT_JOYSTICK) == -1)
 		{
 			Com_DPrintf("SDL_Init(SDL_INIT_JOYSTICK) failed: %s\n", SDL_GetError());
-			return;
+		} else {
+			Com_DPrintf("SDL_Init(SDL_INIT_JOYSTICK) passed.\n");
 		}
-		Com_DPrintf("SDL_Init(SDL_INIT_JOYSTICK) passed.\n");
 	}
 
 	total = SDL_NumJoysticks();
-	Com_DPrintf("%d possible joysticks\n", total);
+	Com_DPrintf("%d possible SDL joysticks\n", total);
+	deviceLimit = total;
+#ifdef _WIN32
+	// Some Windows XInput devices are not exposed by SDL 1.2. Use the native
+	// API only when SDL has no devices, preventing duplicate controller input.
+	if (total == 0) {
+		total = IN_XInputEnumerate();
+		in_xinputMode = total > 0;
+		if (in_xinputMode) {
+			deviceLimit = total;
+			Com_DPrintf("%d XInput controllers available\n", total);
+		}
+	}
+#endif
 
 	// Print list and build cvar to allow ui to select joystick.
-	for (i = 0; i < total; i++)
+	for (i = 0; i < deviceLimit; i++)
 	{
-		Q_strcat(buf, sizeof(buf), SDL_JoystickName(i));
-		Q_strcat(buf, sizeof(buf), "\n");
+		const char *name;
+#ifdef _WIN32
+		name = in_xinputMode ? IN_XInputName(i) : SDL_JoystickName(i);
+#else
+		name = SDL_JoystickName(i);
+#endif
+		if (name) {
+			Q_strcat(buf, sizeof(buf), name);
+			Q_strcat(buf, sizeof(buf), "\n");
+		}
 	}
 
 	Cvar_Get( "in_availableJoysticks", buf, CVAR_ROM );
@@ -872,8 +1107,8 @@ static void IN_InitJoystick( void )
 
 		// Prefer the configured device, then fall back to the first device
 		// which is valid and has not already been assigned to a player.
-		if (device < 0 || device >= total || alreadyAssigned) {
-			for (device = 0; device < total; device++) {
+		if (device < 0 || device >= deviceLimit || alreadyAssigned) {
+			for (device = 0; device < deviceLimit; device++) {
 				alreadyAssigned = qfalse;
 				for (j = 0; j < numAssigned; j++) {
 					if (assignedDevices[j] == device) {
@@ -887,7 +1122,7 @@ static void IN_InitJoystick( void )
 			}
 		}
 
-		if (device < 0 || device >= total) {
+		if (device < 0 || device >= deviceLimit) {
 			Com_DPrintf( "No unused joystick available for player %d.\n", i+1 );
 			continue;
 		}
@@ -898,6 +1133,16 @@ static void IN_InitJoystick( void )
 
 		// Reserve failed devices too, so the next player tries another one.
 		assignedDevices[numAssigned++] = device;
+#ifdef _WIN32
+		if (in_xinputMode) {
+			in_xinputDevice[i] = in_xinputDeviceMap[device];
+			Com_Printf("XInput controller %d opened for player %d\n",
+				in_xinputDevice[i] + 1, i + 1);
+			Com_DPrintf("Axes:       5\nHats:       1\nButtons:    10\nBalls:      0\n");
+			Com_DPrintf("Use Analog: %s\n", in_joystickUseAnalog[i]->integer ? "Yes" : "No");
+			continue;
+		}
+#endif
 		stick[i] = SDL_JoystickOpen( device );
 
 		if (stick[i] == NULL) {
@@ -931,6 +1176,9 @@ static void IN_ShutdownJoystick( void )
 			stick[i] = NULL;
 		}
 	}
+#ifdef _WIN32
+	IN_XInputReset();
+#endif
 
 	SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
 }
@@ -954,6 +1202,11 @@ static void IN_CheckJoystickHotplug( void )
 		if (stick[i] != NULL) {
 			return;
 		}
+#ifdef _WIN32
+		if (in_xinputDevice[i] >= 0 && in_xinputConnected[in_xinputDevice[i]]) {
+			return;
+		}
+#endif
 		if (in_joystick[i]->integer) {
 			joyEnabled = qtrue;
 		}
@@ -994,6 +1247,9 @@ static qboolean IN_ControllerOwnsMenu( int joy )
 	hubLobby = Cvar_VariableIntegerValue( "padhub_connected" ) != 0 &&
 		Cvar_VariableIntegerValue( "padhub_players" ) != 0;
 	mask = Cvar_VariableIntegerValue( hubLobby ? "padhub_players" : "cl_localClients" );
+	if (!hubLobby) {
+		mask &= Cvar_VariableIntegerValue("cl_controllerAccepted");
+	}
 
 	menuPlayer = Cvar_VariableIntegerValue( "padhub_menuPlayer" );
 	if ( menuPlayer >= 1 && menuPlayer <= CL_MAX_SPLITVIEW && ( mask & ( 1 << ( menuPlayer - 1 ) ) ) ) {
@@ -1019,21 +1275,39 @@ static void IN_JoyMove( void )
 	int total = 0;
 	int i = 0;
 	int joy;
+	qboolean anyJoystick = qfalse;
+	qboolean anySDLJoystick = qfalse;
 
 	for (joy = 0; joy < CL_MAX_SPLITVIEW; joy++) {
 		if (stick[joy]) {
-			break;
+			anyJoystick = anySDLJoystick = qtrue;
 		}
+#ifdef _WIN32
+		if (in_xinputDevice[joy] >= 0) {
+			anyJoystick = qtrue;
+		}
+#endif
 	}
 
-	if (joy == CL_MAX_SPLITVIEW) {
+	if (!anyJoystick) {
 		return;
 	}
 
-	SDL_JoystickUpdate();
+	if (anySDLJoystick) {
+		SDL_JoystickUpdate();
+	}
+#ifdef _WIN32
+	if (in_xinputMode) {
+		IN_XInputEnumerate();
+	}
+#endif
 
 	for (joy = 0; joy < CL_MAX_SPLITVIEW; joy++) {
-		if (!stick[joy]) {
+		if (!stick[joy]
+#ifdef _WIN32
+			&& in_xinputDevice[joy] < 0
+#endif
+			) {
 			continue;
 		}
 
@@ -1042,7 +1316,7 @@ static void IN_JoyMove( void )
 		hats = 0;
 
 		// update the ball state.
-		total = SDL_JoystickNumBalls(stick[joy]);
+		total = IN_JoystickNumBalls(joy);
 		if (total > 0)
 		{
 			int balldx = 0;
@@ -1068,14 +1342,14 @@ static void IN_JoyMove( void )
 		}
 
 		// now query the stick buttons...
-		total = SDL_JoystickNumButtons(stick[joy]);
+		total = IN_JoystickNumButtons(joy);
 		if (total > 0)
 		{
 			if (total > ARRAY_LEN(stick_state[joy].buttons))
 				total = ARRAY_LEN(stick_state[joy].buttons);
 			for (i = 0; i < total; i++)
 			{
-				qboolean pressed = (SDL_JoystickGetButton(stick[joy], i) != 0);
+				qboolean pressed = (IN_JoystickGetButton(joy, i) != 0);
 				if (pressed != stick_state[joy].buttons[i])
 				{
 					Com_QueueEvent( 0, SE_KEY, joyKeyStart[joy] + i, pressed, 0, NULL );
@@ -1085,13 +1359,13 @@ static void IN_JoyMove( void )
 		}
 
 		// look at the hats...
-		total = SDL_JoystickNumHats(stick[joy]);
+		total = IN_JoystickNumHats(joy);
 		if (total > 0)
 		{
 			if (total > 4) total = 4;
 			for (i = 0; i < total; i++)
 			{
-				((Uint8 *)&hats)[i] = SDL_JoystickGetHat(stick[joy], i);
+				((Uint8 *)&hats)[i] = IN_JoystickGetHat(joy, i);
 			}
 		}
 
@@ -1176,7 +1450,7 @@ static void IN_JoyMove( void )
 		stick_state[joy].oldhats = hats;
 
 		// finally, look at the axes...
-		total = SDL_JoystickNumAxes(stick[joy]);
+		total = IN_JoystickNumAxes(joy);
 		if (total > 0)
 		{
 			if (in_joystickUseAnalog[joy]->integer)
@@ -1184,7 +1458,7 @@ static void IN_JoyMove( void )
 				if (total > MAX_JOYSTICK_AXIS) total = MAX_JOYSTICK_AXIS;
 				for (i = 0; i < total; i++)
 				{
-					Sint16 axis = SDL_JoystickGetAxis(stick[joy], i);
+					Sint16 axis = IN_JoystickGetAxis(joy, i);
 					float f = ( (float) abs(axis) ) / 32767.0f;
 					
 					if( f < in_joystickThreshold[joy]->value ) axis = 0;
@@ -1210,7 +1484,7 @@ static void IN_JoyMove( void )
 				if (total > 16) total = 16;
 				for (i = 0; i < total; i++)
 				{
-					Sint16 axis = SDL_JoystickGetAxis(stick[joy], i);
+					Sint16 axis = IN_JoystickGetAxis(joy, i);
 					float f = ( (float) axis ) / 32767.0f;
 					if( f < -in_joystickThreshold[joy]->value ) {
 						axes |= ( 1 << ( i * 2 ) );
@@ -1225,8 +1499,8 @@ static void IN_JoyMove( void )
 		// Feed continuous owner-only motion to the shared UI cursor in both
 		// digital-binding and analogue gameplay modes.
 		if ( total > 4 && ( Key_GetCatcher() & KEYCATCH_UI ) && IN_ControllerOwnsMenu( joy ) ) {
-			int cursorX = SDL_JoystickGetAxis( stick[joy], 4 );
-			int cursorY = SDL_JoystickGetAxis( stick[joy], 3 );
+			int cursorX = IN_JoystickGetAxis( joy, 4 );
+			int cursorY = IN_JoystickGetAxis( joy, 3 );
 			int deadZone = (int)( 32767.0f * in_joystickThreshold[joy]->value );
 
 			if ( abs( cursorX ) < deadZone ) cursorX = 0;
