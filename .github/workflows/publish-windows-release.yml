@@ -24,10 +24,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install Windows build tools
+      - name: Install Windows cross-compiler
         run: |
           sudo apt-get update
-          sudo apt-get install --yes gcc-mingw-w64-i686 cmake zip
+          sudo apt-get install --yes gcc-mingw-w64-i686 zip
 
       - name: Build Spearmint and QVMs
         run: |
@@ -54,39 +54,6 @@ jobs:
             CFLAGS="-std=gnu89 -fcommon -Wno-error=implicit-function-declaration" \
             TOOLS_OPTIMIZE="-g -Wall -fno-strict-aliasing -std=gnu89 -fcommon -Wno-error=implicit-function-declaration"
 
-      - name: Build SDL2 compatibility runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdl_dir=/tmp/spearmint-sdl
-          sdl2_version=2.32.10
-          compat_version=1.2.78
-          mkdir --parents "$sdl_dir"
-
-          curl --fail --location --retry 2 \
-            --output "$sdl_dir/SDL2-devel.tar.gz" \
-            "https://github.com/libsdl-org/SDL/releases/download/release-$sdl2_version/SDL2-devel-$sdl2_version-mingw.tar.gz"
-          tar --extract --gzip --file "$sdl_dir/SDL2-devel.tar.gz" --directory "$sdl_dir"
-
-          curl --fail --location --retry 2 \
-            --output "$sdl_dir/sdl12-compat.tar.gz" \
-            "https://github.com/libsdl-org/sdl12-compat/archive/refs/tags/release-$compat_version.tar.gz"
-          tar --extract --gzip --file "$sdl_dir/sdl12-compat.tar.gz" --directory "$sdl_dir"
-
-          sdl2_prefix="$sdl_dir/SDL2-$sdl2_version/i686-w64-mingw32"
-          cmake -S "$sdl_dir/sdl12-compat-release-$compat_version" \
-            -B "$sdl_dir/compat-build" \
-            -DCMAKE_SYSTEM_NAME=Windows \
-            -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc \
-            -DCMAKE_RC_COMPILER=i686-w64-mingw32-windres \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DSDL2_INCLUDE_DIR="$sdl2_prefix/include/SDL2" \
-            -DSDL2_LIBRARY="$sdl2_prefix/lib/libSDL2.dll.a" \
-            -DSDL12TESTS=OFF \
-            -DSDL12DEVEL=OFF
-          cmake --build "$sdl_dir/compat-build" --target SDL --parallel 2
-          test -f "$sdl_dir/compat-build/SDL.dll"
-
       - name: Package Windows game
         shell: bash
         run: |
@@ -112,14 +79,12 @@ jobs:
           cp baseq3/xinput.cfg "$package_dir/baseq3/"
           cp README COPYING.txt "$package_dir/"
 
-          cp "$sdl_dir/compat-build/SDL.dll" "$package_dir/"
-          cp "$sdl_dir/SDL2-2.32.10/i686-w64-mingw32/bin/SDL2.dll" "$package_dir/"
-          cp "$sdl_dir/sdl12-compat-release-1.2.78/LICENSE.txt" "$package_dir/SDL-LICENSE.txt"
-          cp "$sdl_dir/SDL2-2.32.10/LICENSE.txt" "$package_dir/SDL2-LICENSE.txt"
-
-          # The game still imports the SDL 1.2 ABI, now supplied by SDL2.
-          i686-w64-mingw32-objdump -p "$package_dir/SDL.dll" | grep --quiet 'SDL_NumJoysticks'
-          i686-w64-mingw32-objdump -p "$package_dir/SDL2.dll" | grep --quiet 'SDL_NumJoysticks'
+          curl --fail --location --retry 2 \
+            --output "$sdl_dir/SDL-devel.tar.gz" \
+            https://www.libsdl.org/release/SDL-devel-1.2.15-mingw32.tar.gz
+          tar --extract --gzip --file "$sdl_dir/SDL-devel.tar.gz" --directory "$sdl_dir"
+          cp "$sdl_dir/SDL-1.2.15/bin/SDL.dll" "$package_dir/"
+          cp "$sdl_dir/SDL-1.2.15/COPYING" "$package_dir/SDL-LICENSE.txt"
 
           cd "$package_dir"
           zip --recurse-paths ../../Spearmint-Windows-x86.zip .
@@ -139,7 +104,7 @@ jobs:
 
           Use **Setup → Check for Update** in future Windows builds to check GitHub and optionally restart into an update while preserving assets and settings.
 
-          The Windows runtime uses sdl12-compat 1.2.78 backed by SDL2 2.32.10 for current controller support while preserving the game's SDL 1.2 API and existing controller bindings. Both licenses are included. Sources: https://github.com/libsdl-org/sdl12-compat and https://github.com/libsdl-org/SDL
+          SDL 1.2.15 is included under its accompanying license. SDL source: https://www.libsdl.org/download-1.2.php
           EOF
 
       - name: Create or update latest release

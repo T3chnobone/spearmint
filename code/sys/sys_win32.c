@@ -713,9 +713,20 @@ void Sys_GLimpInit( void )
 #ifndef DEDICATED
 	if( !SDL_VIDEODRIVER_externallySet )
 	{
-		// sdl12-compat uses SDL2, which does not provide the SDL 1.2
-		// windib/directx driver names. Let SDL2 select its Windows backend.
-		_putenv( "SDL_VIDEODRIVER=" );
+		// It's a little bit weird having in_mouse control the
+		// video driver, but from ioq3's point of view they're
+		// virtually the same except for the mouse input anyway
+		if( Cvar_VariableIntegerValue( "in_mouse" ) == -1 )
+		{
+			// Use the windib SDL backend, which is closest to
+			// the behaviour of idq3 with in_mouse set to -1
+			_putenv( "SDL_VIDEODRIVER=windib" );
+		}
+		else
+		{
+			// Use the DirectX SDL backend
+			_putenv( "SDL_VIDEODRIVER=directx" );
+		}
 	}
 #endif
 }
@@ -737,17 +748,10 @@ void Sys_PlatformInit( void )
 	Sys_SetFloatEnv();
 
 #ifndef DEDICATED
-	// Preserve physical-pixel OpenGL and multi-display positioning. Raw SDL2
-	// joysticks retain the axis/button layout used by the existing XInput CFG.
-	if( !getenv( "SDL12COMPAT_OPENGL_SCALING" ) )
-		_putenv( "SDL12COMPAT_OPENGL_SCALING=0" );
-	if( !getenv( "SDL12COMPAT_USE_GAME_CONTROLLERS" ) )
-		_putenv( "SDL12COMPAT_USE_GAME_CONTROLLERS=0" );
-
 	if( SDL_VIDEODRIVER )
 	{
-		Com_Printf( "SDL_VIDEODRIVER is externally set to \"%s\"\n",
-			SDL_VIDEODRIVER );
+		Com_Printf( "SDL_VIDEODRIVER is externally set to \"%s\", "
+				"in_mouse -1 will have no effect\n", SDL_VIDEODRIVER );
 		SDL_VIDEODRIVER_externallySet = qtrue;
 	}
 	else
